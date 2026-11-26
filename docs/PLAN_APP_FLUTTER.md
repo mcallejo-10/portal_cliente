@@ -19,7 +19,7 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 | App bar común y avatar con iniciales                        | Hecho                                      |
 | Cerrar sesión con confirmación                              | Hecho                                      |
 | Modelos Dart del contrato (`lib/models/`)                   | Hecho (sin `aeatStatus`)                   |
-| Capa de red (`services/`), llamadas a la API                | **Nada**                                   |
+| Capa de red (`services/`) y repositories                    | **Nada**                                   |
 | Gestión de estado                                           | **Nada** (solo `setState`)                 |
 | Inicio (A02), Documentos (A03), Detalle (A04), Perfil (A05) | **Esqueletos vacíos**                      |
 | Código de invitación (`registerClient`)                     | **No existe pantalla**                     |
@@ -31,26 +31,34 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 ## 2. Decisiones de arquitectura
 
 - **Estado:** `provider` con `ChangeNotifier`. Un provider por área (sesión, facturas, dashboard, subida).
-- **Red:** paquete `http`. Un `ApiClient` genérico y, encima, un `PortalApi` con un método por acción.
-- **Capas:** pantalla → provider → `PortalApi` → `ApiClient`. Las pantallas nunca llaman a `http` ni a `FirebaseAuth` directamente.
+- **Red:** paquete `http`. Un `ApiClient` compartido (`lib/services/`) que sabe hablar con Apps Script (envoltorio, redirección 302, errores). Los repositorios lo usan; las pantallas y los providers no lo ven.
+- **Capas:** pantalla → provider → repository (clase abstracta) → `ApiClient`. Las pantallas nunca llaman a `http` ni a `FirebaseAuth` directamente.
 - **Token:** `getIdToken()` normal en cada llamada (Firebase lo renueva solo al caducar) y `getIdToken(true)` solo al reintentar tras `AUTH_INVALID` / `AUTH_EXPIRED`. Forzar la renovación en todas las llamadas añade una petición extra cada vez.
 - **Sesión:** Firebase ya guarda la sesión en el móvil. No hace falta `flutter_secure_storage` en el MVP: el token no se guarda en ningún sitio.
 - **URL de la API:** fuera del repositorio, con `--dart-define-from-file` (archivo en `.gitignore`, igual que `firebase_options.dart`).
 
-### Services y providers: qué hace cada uno
+### Patrón repository: qué hace cada capa
 
-Son dos capas con trabajos distintos:
+Es el patrón de las diapositivas del curso ("10B - Patró Repositori") y del ejemplo del tutor (`RecipeRepository`, `ApiRecipeRepository`, `FirebaseRecipeRepository`). La idea: la pantalla y el provider solo conocen una **clase abstracta** (el "enchufe") que dice *qué se puede pedir*. Una clase concreta dice *cómo se hace*. Si cambia la API, se cambia la implementación y no la app.
 
-|                       | **Service** (`lib/services/`)                                   | **Provider** (`lib/providers/`)                                                          |
-| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Pregunta que responde | _¿Cómo consigo los datos?_                                      | _¿Qué está viendo ahora la pantalla?_                                                    |
-| Qué hace              | Habla con el exterior: la API, Firebase, el sistema de archivos | Guarda el estado de la interfaz: cargando, lista, filtro, error                          |
-| Guarda estado         | No. Recibe parámetros y devuelve un `Future`                    | Sí. Variables que cambian con el tiempo                                                  |
-| Avisa a la UI         | No sabe que la UI existe                                        | Llama a `notifyListeners()` y los widgets se repintan                                    |
-| Importa Flutter       | No (Dart puro): fácil de testear                                | Sí (`ChangeNotifier`)                                                                    |
-| Ejemplo               | `PortalApi.getInvoices(tipo: 'RECIBIDAS', page: 2)`             | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
+| | **Repository** (`lib/repositories/`) | **Provider** (`lib/providers/`) |
+|---|---|---|
+| Pregunta que responde | *¿Qué datos puede pedir la app?* | *¿Qué está viendo ahora la pantalla?* |
+| Qué hace | Un método por cosa que necesita la app, que devuelve modelos Dart. La abstracta lo declara; `Api…Repository` lo implementa con `ApiClient` | Guarda el estado de la interfaz: cargando, lista, filtro, error |
+| Guarda estado | No. Recibe parámetros y devuelve un `Future` | Sí. Variables que cambian con el tiempo |
+| Avisa a la UI | No sabe que la UI existe | Llama a `notifyListeners()` y los widgets se repintan |
+| Importa Flutter | No (Dart puro): fácil de testear | Sí (`ChangeNotifier`) |
+| Ejemplo | `InvoiceRepository.getInvoices(tipo: 'RECIBIDAS', page: 2)` | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
 
-Una analogía: el service es el repartidor que trae el pedido; el provider es la mesa donde se sirve, que sabe qué hay encima y avisa cuando cambia.
+Una analogía: el repository es el repartidor que trae el pedido (y da igual en qué moto venga); el provider es la mesa donde se sirve, que sabe qué hay encima y avisa cuando cambia.
+
+**Y `ApiClient`?** Es la pieza de bajo nivel que comparten todos los repositorios: monta la petición, sigue el 302, pone el token y traduce los errores. En el ejemplo del tutor esa lógica está dentro de cada repository (`getBody`). Aquí hay varios repositorios y no queremos repetirla en todos. Ni la pantalla ni el provider la usan.
+
+**Qué se gana (y por qué merece la pena aquí):**
+
+- Cambiar de implementación toca una sola línea, en `main()`. Por ejemplo, para Flutter Web habrá que pasar por un proxy: bastaría con crear otra clase que implemente el mismo repository.
+- En los tests, el provider recibe un repository falso, sin red ni Firebase.
+- Firebase queda detrás de un repository igual que la API (`AuthRepository` y `FirebaseAuthRepository`, Fase 2), como hace el tutor con `FirebaseRecipeRepository`.
 
 El flujo de una acción, por ejemplo cambiar el chip a "Recibidas":
 
@@ -59,8 +67,9 @@ Pantalla ──(1) context.read<InvoicesProvider>().setFilter(RECIBIDAS)
    ▲
    │                    InvoicesProvider
    │                    (2) isLoading = true; notifyListeners()
-   │                    (3) await portalApi.getInvoices(...)  ──▶  PortalApi (service)
-   │                                                                  └▶ ApiClient ──▶ Apps Script
+   │                    (3) await _repository.getInvoices(...) ──▶ InvoiceRepository (abstracta)
+   │                                                               └▶ ApiInvoiceRepository
+   │                                                                   └▶ ApiClient ──▶ Apps Script
    │                    (4) items = resultado; isLoading = false
    └──(5) notifyListeners() → la pantalla se repinta con context.watch
 ```
@@ -68,18 +77,24 @@ Pantalla ──(1) context.read<InvoicesProvider>().setFilter(RECIBIDAS)
 Esqueleto para ver la forma (no es la implementación):
 
 ```dart
-// Service: sin estado, solo sabe pedir datos.
-class PortalApi {
-  PortalApi(this._client);
+// repositories/invoice_repository.dart: el "enchufe", solo dice qué se puede pedir.
+abstract class InvoiceRepository {
+  Future<InvoicePage> getInvoices({required String tipo, int page = 1});
+}
+
+// repositories/api_invoice_repository.dart: cómo se hace, con la API de Apps Script.
+class ApiInvoiceRepository extends InvoiceRepository {
+  ApiInvoiceRepository(this._client);
   final ApiClient _client;
 
+  @override
   Future<InvoicePage> getInvoices({required String tipo, int page = 1}) { ... }
 }
 
-// Provider: guarda lo que la pantalla necesita y avisa al cambiar.
+// providers/invoices_provider.dart: solo conoce el tipo abstracto.
 class InvoicesProvider extends ChangeNotifier {
-  InvoicesProvider(this._api);
-  final PortalApi _api;
+  InvoicesProvider(this._repository);
+  final InvoiceRepository _repository;
 
   List<InvoiceSummary> items = [];
   bool isLoading = false;
@@ -89,7 +104,7 @@ class InvoicesProvider extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     try {
-      items = (await _api.getInvoices(tipo: 'TODAS')).items;
+      items = (await _repository.getInvoices(tipo: 'TODAS')).items;
       error = null;
     } on ApiException catch (e) {
       error = e;
@@ -98,14 +113,29 @@ class InvoicesProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
+
+// main.dart: el único sitio donde se elige la implementación.
+final InvoiceRepository invoiceRepository = ApiInvoiceRepository(apiClient);
 ```
 
-Reglas para no mezclarlos:
+Repositorios del proyecto (pocos, para no alargar el trabajo):
 
-- Una pantalla nunca llama a un service directamente: siempre pasa por su provider.
-- Un service nunca llama a `notifyListeners()` ni recibe un `BuildContext`.
+| Repository | Implementación | Métodos |
+|---|---|---|
+| `AuthRepository` (Fase 2) | `FirebaseAuthRepository` | login, logout, enlace de contraseña, token |
+| `ProfileRepository` | `ApiProfileRepository` | `getProfile`, `registerClient` |
+| `InvoiceRepository` | `ApiInvoiceRepository` | `getInvoices`, `getInvoice`, `getInvoiceFile`, `uploadInvoice`, `getUploadStatus` |
+| `DashboardRepository` | `ApiDashboardRepository` | `getDashboard` |
+
+`ping` no es de ningún repository: solo sirve para probar la conexión. Se llama directamente a `ApiClient` en la prueba de la Fase 1.
+
+Reglas para no mezclar las capas:
+
+- Una pantalla nunca llama a un repository directamente: siempre pasa por su provider.
+- Un repository nunca llama a `notifyListeners()` ni recibe un `BuildContext`.
+- Provider y pantallas dependen del tipo **abstracto** (`InvoiceRepository`), nunca de `ApiInvoiceRepository`.
 - Si una pantalla tiene un estado muy local (por ejemplo, la casilla de "mostrar contraseña"), basta con `setState`. No todo necesita provider.
-- Los services se crean una vez en `main()` y se pasan a los providers por el constructor. Así en los tests se puede pasar un service falso.
+- Los repositorios se crean una vez en `main()` y se pasan a los providers por el constructor.
 
 ### Estructura de carpetas objetivo
 
@@ -113,7 +143,11 @@ Reglas para no mezclarlos:
 lib/
 ├── config/      api_config.dart
 ├── models/      (existentes) + dashboard_model.dart
-├── services/    api_client.dart, api_exception.dart, portal_api.dart, auth_service.dart
+├── services/    api_client.dart, api_exception.dart
+├── repositories/ auth_repository.dart + firebase_auth_repository.dart,
+│                profile_repository.dart + api_profile_repository.dart,
+│                invoice_repository.dart + api_invoice_repository.dart,
+│                dashboard_repository.dart + api_dashboard_repository.dart
 ├── providers/   session_provider.dart, invoices_provider.dart,
 │                dashboard_provider.dart, upload_provider.dart
 ├── screens/     (existentes) + invite_code_screen.dart, account_blocked_screen.dart
@@ -213,11 +247,11 @@ Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 - [ ] **Redirección 302.** Apps Script responde al `POST` con un 302 hacia `googleusercontent.com`, y el cliente HTTP de Dart no sigue redirecciones en `POST`. Hay que leer la cabecera `location` y hacer un `GET` a esa URL. Pruébalo con `ping` en un dispositivo real.
 - [ ] Timeout (30 s; las subidas necesitarán más) y captura de `SocketException` / `TimeoutException`.
 - [ ] Reintento único: ante `AUTH_INVALID` / `AUTH_EXPIRED`, pedir `getIdToken(true)` y repetir una vez. Ante `RATE_LIMITED`, no reintentar.
-- [ ] `services/portal_api.dart`: empezar con `ping()` y `getProfile()`.
+- [ ] `repositories/profile_repository.dart` (clase abstracta con `getProfile()` y `registerClient()`) y `repositories/api_profile_repository.dart` (la implementa con `ApiClient`). Empieza solo por `getProfile()`. `ping` se prueba llamando directamente a `ApiClient`.
 - [ ] Android: añadir el permiso `INTERNET` en `android/app/src/main/AndroidManifest.xml` (en debug funciona sin él; en release no).
 - [ ] Tests unitarios: `fromJson` de los modelos y `ApiClient` con `MockClient` de `package:http/testing.dart` (respuesta correcta, `ok: false`, 302, sin red).
 
-**Aprendizaje Flutter:** `Future` / `async` / `await`; `jsonEncode` / `jsonDecode`; genéricos (`ApiResponse<T>` con función `fromData`); excepciones propias y `try` / `on` / `catch`; inyección de dependencias por constructor para poder testear; `--dart-define`; primeros tests con `flutter test`.
+**Aprendizaje Flutter:** `Future` / `async` / `await`; `jsonEncode` / `jsonDecode`; genéricos (`ApiResponse<T>` con función `fromData`); clases abstractas, `extends` y `@override` (patrón repository); excepciones propias y `try` / `on` / `catch`; inyección de dependencias por constructor para poder testear; `--dart-define`; primeros tests con `flutter test`.
 **Hecho cuando:** `ping` devuelve `pong: true` desde el móvil y los tests pasan.
 
 ### Fase 2 — Sesión y control de acceso (2 días)
@@ -225,7 +259,7 @@ Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta está activa.
 
 - [ ] Añadir `provider`. Mover `Firebase.initializeApp` de `splash_screen.dart` a `main()` y envolver la app en `MultiProvider`.
-- [ ] `services/auth_service.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
+- [ ] `repositories/auth_repository.dart` (abstracta) y `repositories/firebase_auth_repository.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
 - [ ] `providers/session_provider.dart` con un estado claro: `loading`, `signedOut`, `pendingInvite`, `active` (con `PortalProfile`), `blocked`, `error`.
 - [ ] Lógica al arrancar y tras el login: si hay usuario verificado → `getProfile` →
   - correcto → Home;
@@ -260,7 +294,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 ### Fase 4 — Listado de documentos, A03 (2 a 3 días)
 
-- [ ] `PortalApi.getInvoices(...)` con `tipo`, `search`, `page`, `pageSize`, y fechas.
+- [ ] `InvoiceRepository.getInvoices(...)` (y su implementación `ApiInvoiceRepository`) con `tipo`, `search`, `page`, `pageSize`, y fechas.
 - [ ] `providers/invoices_provider.dart`: lista, filtro actual, texto de búsqueda, página, `total`, y estados de carga inicial, carga de más, error y vacío.
 - [ ] `widgets/invoice_card.dart`: nombre y NIF de la contraparte, fecha, importe total e insignia de estado. Se reutiliza en Inicio.
 - [ ] Textos de estado para el cliente: `revisado` → "Revisada"; `ok` → "Procesada, pendiente de revisión"; `revisionNeeded` → "En revisión"; `noFactura` → "No es factura". Confirmar los textos con la gestoría.
@@ -280,7 +314,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 ### Fase 5 — Detalle de factura, A04 (1,5 a 2 días)
 
-- [ ] Modelo `InvoiceDetail` (los campos de `InvoiceSummary` más `reviewedBy` y `reviewedAt`) y `PortalApi.getInvoice(id)`.
+- [ ] Modelo `InvoiceDetail` (los campos de `InvoiceSummary` más `reviewedBy` y `reviewedAt`) y `InvoiceRepository.getInvoice(id)`.
 - [ ] `InvoiceDetailScreen` recibe el `id` y, si viene del listado, el resumen para pintar al instante mientras carga el detalle.
 - [ ] Cabecera: tipo, número, importe total destacado.
 - [ ] Bloque de revisión: estado, revisado por y fecha.
@@ -300,7 +334,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [ ] Comprimir las fotos al capturarlas (`imageQuality` ~75 y `maxWidth` ~2000).
 - [ ] Validar antes de enviar: tipo (PDF, JPEG, PNG) y tamaño máximo de 10 MB.
 - [ ] Codificar a Base64 fuera del hilo principal con `compute`, para que la interfaz no se congele.
-- [ ] `PortalApi.uploadInvoice(...)` con timeout más largo (90 s) e indicador de progreso.
+- [ ] `InvoiceRepository.uploadInvoice(...)` con timeout más largo (90 s) e indicador de progreso.
 - [ ] Errores con mensaje propio: `DUPLICATE`, `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `CLIENT_FOLDER_NOT_READY`.
 - [ ] `providers/upload_provider.dart`: tras subir, consultar `getUploadStatus` cada 3 s. Parar en `PROCESADO`, `ERROR`, `DUPLICADO` y también en `REVISION` (para el cliente es final hasta que la gestoría revise).
 - [ ] Límite de espera: el pipeline puede tardar hasta 5 minutos. Tras unos 2 minutos, dejar de consultar y mostrar "Seguimos procesándola; la verás en Documentos". No bloquear la app mientras tanto.
@@ -316,7 +350,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 Va al final porque reutiliza la tarjeta de factura y la subida.
 
 - [ ] `models/dashboard_model.dart`: `DashboardPeriod`, `DashboardTotals` y `Dashboard`, según §5.6 del contrato (no vienen hechos).
-- [ ] `PortalApi.getDashboard()` y `providers/dashboard_provider.dart`.
+- [ ] `DashboardRepository.getDashboard()` (y `ApiDashboardRepository`) y `providers/dashboard_provider.dart`.
 - [ ] Saludo con `client.name` y chip con `period.quarterLabel`.
 - [ ] Tarjeta de IVA: repercutido, soportado y saldo, con texto "a ingresar" o "a compensar" según el signo. Aviso "Cálculo orientativo".
 - [ ] Tarjeta de cierre: `daysToClose`, `filingDeadline` y `daysToDeadline`.
