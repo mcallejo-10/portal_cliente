@@ -174,14 +174,10 @@ class _AuthFooter extends StatelessWidget {
               color: AppStyles.successColor,
             ),
             const SizedBox(width: AppStyles.spacing4),
-            Flexible(child: Text('Conexión cifrada SSL 256-bit', style: style)),
+            Flexible(child: Text('Conexión cifrada (HTTPS)', style: style)),
           ],
         ),
-        Text(
-          'Cumplimiento RGPD & Veri*factu',
-          style: style,
-          textAlign: TextAlign.center,
-        ),
+        Text('Cumplimiento RGPD', style: style, textAlign: TextAlign.center),
       ],
     );
   }

@@ -4,8 +4,6 @@ enum UserRole { cliente, gestor, unknown }
 
 enum ClientStatus { activo, semiactivo, inactivo, unknown }
 
-enum AeatStatus { conectado, noConectado, pendiente, unknown }
-
 class PortalClient {
   const PortalClient({
     required this.nif,
@@ -23,7 +21,11 @@ class PortalClient {
     return PortalClient(
       nif: json['nif'] as String? ?? '',
       name: json['name'] as String? ?? '',
-      status: enumFromApi(ClientStatus.values, json['status'], ClientStatus.unknown),
+      status: enumFromApi(
+        ClientStatus.values,
+        json['status'],
+        ClientStatus.unknown,
+      ),
       address: json['address'] as String? ?? '',
     );
   }
