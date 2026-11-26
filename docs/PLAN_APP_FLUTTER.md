@@ -11,20 +11,20 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 
 ## 1. Dónde estamos
 
-| Parte | Estado |
-|---|---|
-| Sistema de diseño (`lib/styles/app_styles.dart`) | Hecho |
-| Splash, login, activar cuenta / recuperar contraseña | Hecho (solo Firebase, sin llamar a la API) |
-| Navegación inferior con 3 pestañas (`home_screen.dart`) | Hecho |
-| App bar común y avatar con iniciales | Hecho |
-| Cerrar sesión con confirmación | Hecho |
-| Modelos Dart del contrato (`lib/models/`) | Hecho, con `aeatStatus` por quitar |
-| Capa de red (`services/`), llamadas a la API | **Nada** |
-| Gestión de estado | **Nada** (solo `setState`) |
-| Inicio (A02), Documentos (A03), Detalle (A04), Perfil (A05) | **Esqueletos vacíos** |
-| Código de invitación (`registerClient`) | **No existe pantalla** |
-| Subida de facturas | **Nada** |
-| Tests | **Nada** (no hay carpeta `test/`) |
+| Parte                                                       | Estado                                     |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| Sistema de diseño (`lib/styles/app_styles.dart`)            | Hecho                                      |
+| Splash, login, activar cuenta / recuperar contraseña        | Hecho (solo Firebase, sin llamar a la API) |
+| Navegación inferior con 3 pestañas (`home_screen.dart`)     | Hecho                                      |
+| App bar común y avatar con iniciales                        | Hecho                                      |
+| Cerrar sesión con confirmación                              | Hecho                                      |
+| Modelos Dart del contrato (`lib/models/`)                   | Hecho, con `aeatStatus` por quitar         |
+| Capa de red (`services/`), llamadas a la API                | **Nada**                                   |
+| Gestión de estado                                           | **Nada** (solo `setState`)                 |
+| Inicio (A02), Documentos (A03), Detalle (A04), Perfil (A05) | **Esqueletos vacíos**                      |
+| Código de invitación (`registerClient`)                     | **No existe pantalla**                     |
+| Subida de facturas                                          | **Nada**                                   |
+| Tests                                                       | **Nada** (no hay carpeta `test/`)          |
 
 ---
 
@@ -41,14 +41,14 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 
 Son dos capas con trabajos distintos:
 
-| | **Service** (`lib/services/`) | **Provider** (`lib/providers/`) |
-|---|---|---|
-| Pregunta que responde | *¿Cómo consigo los datos?* | *¿Qué está viendo ahora la pantalla?* |
-| Qué hace | Habla con el exterior: la API, Firebase, el sistema de archivos | Guarda el estado de la interfaz: cargando, lista, filtro, error |
-| Guarda estado | No. Recibe parámetros y devuelve un `Future` | Sí. Variables que cambian con el tiempo |
-| Avisa a la UI | No sabe que la UI existe | Llama a `notifyListeners()` y los widgets se repintan |
-| Importa Flutter | No (Dart puro): fácil de testear | Sí (`ChangeNotifier`) |
-| Ejemplo | `PortalApi.getInvoices(tipo: 'RECIBIDAS', page: 2)` | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
+|                       | **Service** (`lib/services/`)                                   | **Provider** (`lib/providers/`)                                                          |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Pregunta que responde | _¿Cómo consigo los datos?_                                      | _¿Qué está viendo ahora la pantalla?_                                                    |
+| Qué hace              | Habla con el exterior: la API, Firebase, el sistema de archivos | Guarda el estado de la interfaz: cargando, lista, filtro, error                          |
+| Guarda estado         | No. Recibe parámetros y devuelve un `Future`                    | Sí. Variables que cambian con el tiempo                                                  |
+| Avisa a la UI         | No sabe que la UI existe                                        | Llama a `notifyListeners()` y los widgets se repintan                                    |
+| Importa Flutter       | No (Dart puro): fácil de testear                                | Sí (`ChangeNotifier`)                                                                    |
+| Ejemplo               | `PortalApi.getInvoices(tipo: 'RECIBIDAS', page: 2)`             | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
 
 Una analogía: el service es el repartidor que trae el pedido; el provider es la mesa donde se sirve, que sabe qué hay encima y avisa cuando cambia.
 
@@ -124,15 +124,15 @@ lib/
 
 ### Paquetes a añadir
 
-| Paquete | Para qué | Fase |
-|---|---|---|
-| `http` | Llamadas a la API | 1 |
-| `provider` | Gestión de estado | 2 |
-| `intl` + `flutter_localizations` | Importes en euros y fechas en español | 3 |
-| `url_launcher` | Abrir el correo del gestor | 3 |
-| `image_picker` | Cámara y galería (ya comprime con `imageQuality`) | 6 |
-| `file_picker` | Elegir un PDF | 6 |
-| `path_provider` + `open_filex` | Guardar y abrir el PDF descargado | 5 |
+| Paquete                          | Para qué                                          | Fase |
+| -------------------------------- | ------------------------------------------------- | ---- |
+| `http`                           | Llamadas a la API                                 | 1    |
+| `provider`                       | Gestión de estado                                 | 2    |
+| `intl` + `flutter_localizations` | Importes en euros y fechas en español             | 3    |
+| `url_launcher`                   | Abrir el correo del gestor                        | 3    |
+| `image_picker`                   | Cámara y galería (ya comprime con `imageQuality`) | 6    |
+| `file_picker`                    | Elegir un PDF                                     | 6    |
+| `path_provider` + `open_filex`   | Guardar y abrir el PDF descargado                 | 5    |
 
 `firebase_ui_auth` está en `pubspec.yaml` pero no se usa en `lib/`: comprobar y quitar.
 
@@ -142,24 +142,24 @@ lib/
 
 El Figma muestra datos que la API no da. Lo que cambia:
 
-| Pantalla | En el Figma | En el MVP |
-|---|---|---|
-| A01 Login | Pie "Cumplimiento RGPD & Veri*factu" | Quitar la mención a Veri*factu |
-| A02 Inicio | "Deducción estimada 71 % optimizado" | Tarjeta de IVA: repercutido, soportado y saldo (`outputVat`, `deductibleVat`, `vatBalance`). No hay fórmula de deducción hasta que Daniel la valide |
-| A02 Inicio | Insignia "+12 %" en gastos | Quitar: no hay dato de comparación |
-| A02 Inicio | "¿Tienes dudas? Consultar" (chat) | Enlace al correo del gestor (`managerEmail`) o quitar |
-| A02 Inicio | Cifras únicas | Dos bloques: confirmado (`confirmed`) y pendiente de revisión (`provisional`) |
-| A03 Documentos | Conmutador Gastos/Ingresos **y** chips | Solo chips: Todas, Emitidas, Recibidas, Tickets |
-| A03 Documentos | Chip "Rectificativas" | Quitar: la API no tiene ese tipo |
-| A03 Documentos | Categoría ("Software & SaaS") | Quitar: no viene en la API |
-| A04 Detalle | Bloque Veri*factu, QR y huella | Quitar |
-| A04 Detalle | Jurisdicción fiscal, concepto/categoría, tipo de IVA | Quitar. El tipo de IVA se puede calcular como `vat / base` **(opcional)** |
-| A04 Detalle | Botón "Subir factura" | Quitar de aquí: la subida va en Inicio y en el botón + de Documentos |
-| A05 Perfil | "Conexión AEAT activa · Sincronizado hoy" | Insignia con `client.status` (Activo / Semiactivo) |
-| A05 Perfil | Epígrafe IAE, plan de asesoría | Quitar: no vienen en la API |
-| A05 Perfil | Notificaciones, Facturación Veri*factu | Quitar. Queda "Cambiar contraseña" y una tarjeta "Tu gestor" |
-| Todas | Campana de notificaciones | Ocultar: no hay backend |
-| Navegación | 4 pestañas con Consultas | 3 pestañas (ya está así) |
+| Pantalla       | En el Figma                                          | En el MVP                                                                                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01 Login      | Pie "Cumplimiento RGPD & Veri\*factu"                | Quitar la mención a Veri\*factu                                                                                                                                                                                                                               |
+| A02 Inicio     | "Deducción estimada 71 % optimizado"                 | Tarjeta de IVA: mostrar repercutido, soportado y saldo (`outputVat`, `deductibleVat`, `vatBalance`) tal como llegan de getDashboard, presentados como estimación. Destacar las facturas pendientes (`provisional.invoiceCount`) para animar a subir el resto. |
+| A02 Inicio     | Insignia "+12 %" en gastos                           | Quitar: no hay dato de comparación                                                                                                                                                                                                                            |
+| A02 Inicio     | "¿Tienes dudas? Consultar" (chat)                    | Enlace al correo del gestor (`managerEmail`) o quitar                                                                                                                                                                                                         |
+| A02 Inicio     | Cifras únicas                                        | Dos bloques: confirmado (`confirmed`) y pendiente de revisión (`provisional`)                                                                                                                                                                                 |
+| A03 Documentos | Conmutador Gastos/Ingresos **y** chips               | Solo chips: Todas, Emitidas, Recibidas, Tickets                                                                                                                                                                                                               |
+| A03 Documentos | Chip "Rectificativas"                                | Quitar: la API no tiene ese tipo                                                                                                                                                                                                                              |
+| A03 Documentos | Categoría ("Software & SaaS")                        | Quitar: no viene en la API                                                                                                                                                                                                                                    |
+| A04 Detalle    | Bloque Veri\*factu, QR y huella                      | Quitar                                                                                                                                                                                                                                                        |
+| A04 Detalle    | Jurisdicción fiscal, concepto/categoría, tipo de IVA | Quitar. El tipo de IVA se puede calcular como `vat / base` **(opcional)**                                                                                                                                                                                     |
+| A04 Detalle    | Botón "Subir factura"                                | Quitar de aquí: la subida va en Inicio y en el botón + de Documentos                                                                                                                                                                                          |
+| A05 Perfil     | "Conexión AEAT activa · Sincronizado hoy"            | Insignia con `client.status` (Activo / Semiactivo)                                                                                                                                                                                                            |
+| A05 Perfil     | Epígrafe IAE, plan de asesoría                       | Quitar: no vienen en la API                                                                                                                                                                                                                                   |
+| A05 Perfil     | Notificaciones, Facturación Veri\*factu              | Quitar. Queda "Cambiar contraseña" y una tarjeta "Tu gestor"                                                                                                                                                                                                  |
+| Todas          | Campana de notificaciones                            | Ocultar: no hay backend                                                                                                                                                                                                                                       |
+| Navegación     | 4 pestañas con Consultas                             | 3 pestañas (ya está así)                                                                                                                                                                                                                                      |
 
 ---
 
@@ -167,18 +167,18 @@ El Figma muestra datos que la API no da. Lo que cambia:
 
 Hay 20 días de calendario y el trabajo estimado es de 13 a 17 días, así que va justo: no hay margen para retrasarse más de un par de días sin recortar (ver §6). Fines de semana y festivos (6 y 8 de diciembre) cuentan como días de trabajo; si alguno no lo es, adelanta el recorte.
 
-| Fechas | Fase | Hito para seguir en plazo |
-|---|---|---|
-| Jue 26 – Vie 27 nov | 0 y 1 (inicio) | Proyecto limpio, `ApiClient` escrito |
-| Sáb 28 – Dom 29 nov | 1 | **`ping` funciona desde el móvil** (si no, todo lo demás se bloquea) |
-| Lun 30 nov – Mié 2 dic | 2 | Login → invitación → Home con perfil real |
-| Jue 3 dic | 3 | Perfil A05 con datos reales |
-| Vie 4 – Dom 6 dic | 4 | Listado A03 con filtros y paginación |
-| Lun 7 – Mar 8 dic | 5 | Detalle A04 y ver PDF |
-| Mié 9 – Vie 11 dic | 6 | **Subida con foto hasta ver el estado final** |
-| Sáb 12 – Dom 13 dic | 7 | Dashboard A02 |
-| Lun 14 – Mar 15 dic | 8 | Pruebas en dispositivo, APK, README, capturas |
-| **Mié 16 dic** | Entrega | — |
+| Fechas                 | Fase           | Hito para seguir en plazo                                            |
+| ---------------------- | -------------- | -------------------------------------------------------------------- |
+| Jue 26 – Vie 27 nov    | 0 y 1 (inicio) | Proyecto limpio, `ApiClient` escrito                                 |
+| Sáb 28 – Dom 29 nov    | 1              | **`ping` funciona desde el móvil** (si no, todo lo demás se bloquea) |
+| Lun 30 nov – Mié 2 dic | 2              | Login → invitación → Home con perfil real                            |
+| Jue 3 dic              | 3              | Perfil A05 con datos reales                                          |
+| Vie 4 – Dom 6 dic      | 4              | Listado A03 con filtros y paginación                                 |
+| Lun 7 – Mar 8 dic      | 5              | Detalle A04 y ver PDF                                                |
+| Mié 9 – Vie 11 dic     | 6              | **Subida con foto hasta ver el estado final**                        |
+| Sáb 12 – Dom 13 dic    | 7              | Dashboard A02                                                        |
+| Lun 14 – Mar 15 dic    | 8              | Pruebas en dispositivo, APK, README, capturas                        |
+| **Mié 16 dic**         | Entrega        | —                                                                    |
 
 Puntos de control: si el **2 de diciembre** la Fase 2 no está cerrada, recorta ya los dos primeros niveles de §6. Si el **11 de diciembre** la subida no funciona, entrega sin "Última actividad" en Inicio y sin PDF en la subida.
 
@@ -196,7 +196,7 @@ Dejar el proyecto coherente con el contrato actual antes de construir encima.
 - [ ] Actualizar `agent.md`: quitar `AeatStatus`, corregir la lista de endpoints (todos son `POST` con el token en el cuerpo, no `GET ?userUid=`), y la estructura de carpetas.
 - [x] La fuente Sarabun está en `AppStyles.fontFamily` pero no está declarada en `pubspec.yaml`, así que hoy se ve la fuente por defecto. Añadir los `.ttf` a `assets/fonts/` y la sección `fonts:`.
 - [x] `lib/main.dart`: el prefijo de `debugPrint` es `[Receptari]` (de otro proyecto). Cambiarlo.
-- [ ] Quitar "Veri*factu" del pie de `lib/widgets/auth_layout.dart`.
+- [ ] Quitar "Veri\*factu" del pie de `lib/widgets/auth_layout.dart`.
 - [ ] Renombrar a inglés las variables en castellano de `login_screen.dart`, `activate_account_screen.dart` y `user_avatar.dart` (`_ocultarPassword`, `_mostrarMensaje`, `recuperarPassword`…), como pide `agent.md`.
 - [ ] Hacer commit de `docs/API_CONTRACT.md` y `auth_layout.dart`, que están modificados sin confirmar.
 
@@ -364,15 +364,15 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 
 ## 7. Riesgos
 
-| Riesgo | Qué hacer |
-|---|---|
-| El 302 de Apps Script rompe los `POST` | Resolverlo en la Fase 1 con `ping`, antes de cualquier pantalla |
-| Cada llamada a Apps Script tarda 1 a 3 s | Guardar perfil y dashboard en los providers; pintar lo que ya se tiene mientras se recarga |
-| El pipeline tarda hasta 5 min en procesar | Límite de espera en el polling y mensaje claro (Fase 6); pedir que el trigger se baje a 1 min para la demo |
-| Subidas grandes agotan el tiempo | Comprimir fotos, validar tamaño antes de enviar, timeout largo |
-| 120 peticiones por minuto | Debounce en la búsqueda, polling cada 3 s, sin reintentos en bucle |
-| La fórmula fiscal no está cerrada | El dashboard muestra IVA y saldo con aviso "orientativo"; sin "deducción estimada" |
-| Plazo justo (20 días para 13 a 17 de trabajo) | Puntos de control del 2 y el 11 de diciembre (§4) y orden de recorte (§6) |
+| Riesgo                                                            | Qué hacer                                                                                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| El 302 de Apps Script rompe los `POST`                            | Resolverlo en la Fase 1 con `ping`, antes de cualquier pantalla                                                                    |
+| Cada llamada a Apps Script tarda 1 a 3 s                          | Guardar perfil y dashboard en los providers; pintar lo que ya se tiene mientras se recarga                                         |
+| El pipeline tarda hasta 5 min en procesar                         | Límite de espera en el polling y mensaje claro (Fase 6); pedir que el trigger se baje a 1 min para la demo                         |
+| Subidas grandes agotan el tiempo                                  | Comprimir fotos, validar tamaño antes de enviar, timeout largo                                                                     |
+| 120 peticiones por minuto                                         | Debounce en la búsqueda, polling cada 3 s, sin reintentos en bucle                                                                 |
+| La fórmula fiscal no está cerrada                                 | El dashboard muestra IVA y saldo con aviso "orientativo"; sin "deducción estimada"                                                 |
+| Plazo justo (20 días para 13 a 17 de trabajo)                     | Puntos de control del 2 y el 11 de diciembre (§4) y orden de recorte (§6)                                                          |
 | El usuario de prueba no existe en Firebase o la invitación caduca | Preparar el cliente de prueba (usuario Firebase + `portalCreateTestInvitation()`) en la Fase 2 y tener uno de reserva para la demo |
 
 ---

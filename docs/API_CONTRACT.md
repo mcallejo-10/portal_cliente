@@ -1,7 +1,7 @@
 # Contrato de la API — Portal Cliente
 
-**Estado:** Fases 0, 1, 2, 3 y 4 implementadas; la Fase 4 es aproximada y
-pendiente de validación fiscal (`ping`, `registerClient`, `getProfile`,
+**Estado:** Fases 0, 1, 2, 3 y 4 implementadas; el dashboard (Fase 4) es
+orientativo y se da por validado para el MVP (`ping`, `registerClient`, `getProfile`,
 `getInvoices`, `getInvoice`, `getInvoiceFile`, `uploadInvoice`,
 `getUploadStatus`, `getDashboard`). Los endpoints marcados como **(borrador)**
 todavía no están implementados y sus campos pueden cambiar al llegar su fase.
@@ -233,7 +233,7 @@ Errores habituales: `AUTH_REQUIRED`, `AUTH_INVALID`, `AUTH_EXPIRED`,
 
 `getInvoices`, `getInvoice` y `getInvoiceFile` están implementados (Fase 2),
 así como `uploadInvoice` y `getUploadStatus` (Fase 3). `getDashboard` (Fase 4)
-está implementado de forma aproximada. Los endpoints de Fase 5 siguen marcados
+está implementado con un cálculo orientativo. Los endpoints de Fase 5 siguen marcados
 como **(borrador)**.
 
 ### 5.1 `getInvoices` (Fase 2 — implementado)
@@ -367,7 +367,7 @@ Estados: `EN_COLA`, `PROCESANDO`, `REVISION`, `PROCESADO`, `ERROR`, `DUPLICADO`.
 El estado se deriva en el servidor; la app puede hacer polling cada 3 segundos.
 Las subidas de otro cliente responden `NOT_FOUND`.
 
-### 5.6 `getDashboard` (Fase 4 — implementado, aproximado)
+### 5.6 `getDashboard` (Fase 4 — implementado, orientativo)
 
 **Petición `data`:** `{}`
 
@@ -421,17 +421,23 @@ Las subidas de otro cliente responden `NOT_FOUND`.
 | `supplierIrpf`                      | IRPF retenido a proveedores en las facturas recibidas.                                                                                         |
 
 `confirmed` solo incluye `REVISADO` (comparable con el libro registro);
-`provisional` es el resto, excluido `NO_FACTURA`. La definición fiscal definitiva
-está pendiente de validación.
+`provisional` es el resto, excluido `NO_FACTURA`.
 
-Cálculo aproximado aplicado hasta que Daniel lo confirme: se filtran las facturas
+Las cifras son **orientativas**: siempre son una estimación hasta que se cierra
+el trimestre y el gestor ha revisado todo. Su objetivo es animar al cliente a
+subir sus facturas a tiempo. La app debe presentarlas como estimación, no como
+el resultado fiscal oficial, y destacar `provisional.invoiceCount` como
+facturas pendientes de revisión. Flutter no calcula nada: muestra los valores
+tal como llegan. Para el MVP este cálculo se da por validado.
+
+Cálculo aplicado: se filtran las facturas
 autorizadas del trimestre actual, se excluye `NO_FACTURA`, y se separan en
 `confirmed` (`REVISADO`) y `provisional` (resto). Los importes salen de
 `BASE_IMPONIBLE`, `CUOTA_IVA` e `IMPORTE_RETENCION_IRPF`; si una factura no trae
 base (habitual en tickets) se calcula como total − IVA + IRPF. Todo el IVA
 soportado se trata como deducible: no se aplican prorrata, gastos no deducibles
 ni regímenes especiales. No se devuelve una “deducción estimada” única: usa
-`deductibleVat` o `vatBalance` hasta cerrar la fórmula.
+`deductibleVat` o `vatBalance`.
 
 ---
 
@@ -782,6 +788,8 @@ cerrarán al implementar cada fase.
   (y la columna `PORTAL_USERS.AEAT_ESTADO`). El estado relevante es
   `client.status`. En Flutter hay que quitar el campo `aeatStatus` de
   `PortalProfile` y el enum `AeatStatus`.
+- **2026-11-26:** el cálculo de `getDashboard` se da por validado para el MVP
+  como cifra orientativa. No cambian campos.
 
 ---
 
