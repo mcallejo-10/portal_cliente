@@ -52,3 +52,7 @@ agent.md
 
 # Firebase config (contains API keys, regenerate with `flutterfire configure`)
 lib/firebase_options.dart
+
+# Environment configuration files
+env/*
+!env/dev.example.json
