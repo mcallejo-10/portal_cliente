@@ -22,6 +22,8 @@ enum ApiErrorCode {
   unsupportedMediaType,
   clientFolderNotReady,
   internalError,
+  networkError,
+  timeout,
   unknown,
 }
 
@@ -33,7 +35,11 @@ class ApiError {
 
   factory ApiError.fromJson(Map<String, dynamic> json) {
     return ApiError(
-      code: enumFromApi(ApiErrorCode.values, json['code'], ApiErrorCode.unknown),
+      code: enumFromApi(
+        ApiErrorCode.values,
+        json['code'],
+        ApiErrorCode.unknown,
+      ),
       message: json['message'] as String? ?? '',
     );
   }
@@ -66,14 +72,20 @@ class ApiResponse<T> {
       apiVersion: json['apiVersion'] as String? ?? '1',
       requestId: json['requestId'] as String? ?? '',
       data: json['data'] == null ? null : fromData(json['data']),
-      error: rawError is Map<String, dynamic> ? ApiError.fromJson(rawError) : null,
+      error: rawError is Map<String, dynamic>
+          ? ApiError.fromJson(rawError)
+          : null,
       serverTime: json['serverTime'] as String? ?? '',
     );
   }
 }
 
 class PingResult {
-  const PingResult({required this.pong, required this.version, required this.serverTime});
+  const PingResult({
+    required this.pong,
+    required this.version,
+    required this.serverTime,
+  });
 
   final bool pong;
   final String version;
