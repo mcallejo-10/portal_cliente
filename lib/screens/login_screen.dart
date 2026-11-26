@@ -20,8 +20,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   static final _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
   bool _loading = false;
-  bool _ocultarPassword = true;
-  bool _recordarDispositivo = true;
+  bool _obscurePassword = true;
+  bool _rememberDevice = true;
 
   @override
   void dispose() {
@@ -39,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
       // Firebase mantiene siempre la sesión en el dispositivo.
       if (kIsWeb) {
         await FirebaseAuth.instance.setPersistence(
-          _recordarDispositivo ? Persistence.LOCAL : Persistence.SESSION,
+          _rememberDevice ? Persistence.LOCAL : Persistence.SESSION,
         );
       }
       final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -50,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = credential.user;
       if (user == null || !user.emailVerified) {
         await FirebaseAuth.instance.signOut();
-        _mostrarMensaje(
+        _showMessage(
           'Debes verificar tu correo electrónico antes de entrar. Revisa tu bandeja de entrada.',
         );
         return;
@@ -62,13 +62,13 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
     } on FirebaseAuthException catch (e) {
-      _mostrarMensaje(_mensajeError(e.code));
+      _showMessage(_errorMessage(e.code));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  String _mensajeError(String code) {
+  String _errorMessage(String code) {
     switch (code) {
       case 'invalid-credential':
       case 'wrong-password':
@@ -87,18 +87,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _mostrarMensaje(String texto) {
+  void _showMessage(String texto) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(texto)));
   }
 
-  void _abrirActivarCuenta({bool recuperarPassword = false}) {
+  void _openActivateAccount({bool isPasswordRecovery = false}) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) =>
-            ActivateAccountScreen(recuperarPassword: recuperarPassword),
+            ActivateAccountScreen(isPasswordRecovery: isPasswordRecovery),
       ),
     );
   }
@@ -147,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
               label: 'Contraseña',
               field: TextFormField(
                 controller: _passwordController,
-                obscureText: _ocultarPassword,
+                obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 onFieldSubmitted: (_) {
@@ -159,13 +159,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: IconButton(
                     onPressed: () =>
-                        setState(() => _ocultarPassword = !_ocultarPassword),
-                    tooltip: _ocultarPassword
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    tooltip: _obscurePassword
                         ? 'Mostrar contraseña'
                         : 'Ocultar contraseña',
                     iconSize: AppStyles.inputIconSize,
                     icon: Icon(
-                      _ocultarPassword
+                      _obscurePassword
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                     ),
@@ -182,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
             AppStyles.smallSeparator,
             InkWell(
               onTap: () =>
-                  setState(() => _recordarDispositivo = !_recordarDispositivo),
+                  setState(() => _rememberDevice = !_rememberDevice),
               borderRadius: BorderRadius.circular(AppStyles.buttonBorderRadius),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -191,9 +191,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Row(
                   children: [
                     Checkbox(
-                      value: _recordarDispositivo,
+                      value: _rememberDevice,
                       onChanged: (value) =>
-                          setState(() => _recordarDispositivo = value ?? false),
+                          setState(() => _rememberDevice = value ?? false),
                     ),
                     const SizedBox(width: AppStyles.spacing4),
                     const Flexible(
@@ -215,13 +215,13 @@ class _LoginScreenState extends State<LoginScreen> {
             AppStyles.smallSeparator,
             Center(
               child: TextButton(
-                onPressed: () => _abrirActivarCuenta(recuperarPassword: true),
+                onPressed: () => _openActivateAccount(isPasswordRecovery: true),
                 child: const Text('¿Has olvidado tu contraseña?'),
               ),
             ),
             Center(
               child: TextButton(
-                onPressed: _abrirActivarCuenta,
+                onPressed: _openActivateAccount,
                 child: const Text('¿Primera vez? Activa tu cuenta'),
               ),
             ),

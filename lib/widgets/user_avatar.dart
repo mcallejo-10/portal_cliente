@@ -21,35 +21,35 @@ class UserAvatar extends StatelessWidget {
   /// Iniciales a partir del nombre ("Miranda Callejón" -> "MC") o, si no hay
   /// nombre, del correo ("ana.ruiz@x.com" -> "AR", "contacto@x.com" -> "CO").
   static String initialsFrom({String? name, String? email}) {
-    final nombre = name?.trim() ?? '';
-    final origen = nombre.isNotEmpty
-        ? nombre
+    final trimmedName = name?.trim() ?? '';
+    final source = trimmedName.isNotEmpty
+        ? trimmedName
         : (email ?? '').split('@').first.trim();
-    final partes = origen
+    final parts = source
         .split(RegExp(r'[\s._\-+]+'))
-        .where((parte) => parte.isNotEmpty)
+        .where((part) => part.isNotEmpty)
         .toList();
-    if (partes.isEmpty) return '';
-    if (partes.length == 1) {
-      return partes.first.characters.take(2).toString().toUpperCase();
+    if (parts.isEmpty) return '';
+    if (parts.length == 1) {
+      return parts.first.characters.take(2).toString().toUpperCase();
     }
-    return (partes.first.characters.first + partes[1].characters.first)
+    return (parts.first.characters.first + parts[1].characters.first)
         .toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
-    final foto = photoUrl?.trim() ?? '';
-    final iniciales = initialsFrom(name: name, email: email);
+    final photo = photoUrl?.trim() ?? '';
+    final initials = initialsFrom(name: name, email: email);
 
-    final Widget placeholder = iniciales.isEmpty
+    final Widget placeholder = initials.isEmpty
         ? Icon(
             Icons.person_outline,
             size: size * 0.55,
             color: AppStyles.surfaceWhite,
           )
         : Text(
-            iniciales,
+            initials,
             style: AppStyles.avatarInitialsStyle.copyWith(
               fontSize:
                   AppStyles.avatarInitialsStyle.fontSize! *
@@ -66,10 +66,10 @@ class UserAvatar extends StatelessWidget {
         color: AppStyles.avatarBackground,
         shape: BoxShape.circle,
       ),
-      child: foto.isEmpty
+      child: photo.isEmpty
           ? placeholder
           : Image.network(
-              foto,
+              photo,
               height: size,
               width: size,
               fit: BoxFit.cover,

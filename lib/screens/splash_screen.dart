@@ -51,12 +51,12 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     if (!mounted) return;
     final user = FirebaseAuth.instance.currentUser;
-    final Widget destino = (user != null && user.emailVerified)
+    final Widget nextScreen = (user != null && user.emailVerified)
         ? const HomeScreen()
         : const LoginScreen();
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => destino),
+      MaterialPageRoute(builder: (context) => nextScreen),
     );
     setState(() {});
   }

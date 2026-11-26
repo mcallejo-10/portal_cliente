@@ -5,12 +5,12 @@ import '../styles/app_styles.dart';
 import '../widgets/auth_layout.dart';
 
 class ActivateAccountScreen extends StatefulWidget {
-  const ActivateAccountScreen({super.key, this.recuperarPassword = false});
+  const ActivateAccountScreen({super.key, this.isPasswordRecovery = false});
 
   /// `true` cuando se llega desde "¿Has olvidado tu contraseña?". El flujo es
   /// el mismo (enlace por correo para crear la contraseña); solo cambian los
   /// textos.
-  final bool recuperarPassword;
+  final bool isPasswordRecovery;
 
   @override
   State<ActivateAccountScreen> createState() => _ActivateAccountScreenState();
@@ -28,7 +28,7 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
     super.dispose();
   }
 
-  Future<void> _enviarEnlace() async {
+  Future<void> _sendLink() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
@@ -39,15 +39,15 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       if (e.code == 'invalid-email') {
-        _mostrarMensaje('El correo electrónico no es válido.');
+        _showMessage('El correo electrónico no es válido.');
         return;
       }
       if (e.code == 'too-many-requests') {
-        _mostrarMensaje('Demasiados intentos. Inténtalo de nuevo más tarde.');
+        _showMessage('Demasiados intentos. Inténtalo de nuevo más tarde.');
         return;
       }
       if (e.code == 'network-request-failed') {
-        _mostrarMensaje('Sin conexión. Revisa tu red e inténtalo de nuevo.');
+        _showMessage('Sin conexión. Revisa tu red e inténtalo de nuevo.');
         return;
       }
     } finally {
@@ -55,14 +55,14 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
     }
 
     if (!mounted) return;
-    _mostrarMensaje(
-      widget.recuperarPassword
+    _showMessage(
+      widget.isPasswordRecovery
           ? 'Si el correo pertenece a una cuenta, recibirás un enlace para restablecer tu contraseña.'
           : 'Si el correo pertenece a una cuenta invitada, recibirás un enlace para crear tu contraseña.',
     );
   }
 
-  void _mostrarMensaje(String texto) {
+  void _showMessage(String texto) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(texto)));
@@ -70,7 +70,7 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recuperar = widget.recuperarPassword;
+    final isRecovery = widget.isPasswordRecovery;
     return AuthLayout(
       child: Form(
         key: _formKey,
@@ -78,12 +78,12 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              recuperar ? 'Recuperar contraseña' : 'Activar cuenta',
+              isRecovery ? 'Recuperar contraseña' : 'Activar cuenta',
               style: AppStyles.subheadingStyle,
             ),
             AppStyles.tinySeparator,
             Text(
-              recuperar
+              isRecovery
                   ? 'Introduce el correo de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.'
                   : 'Introduce el correo con el que te hemos invitado y te enviaremos un enlace para crear tu contraseña.',
               style: AppStyles.bodySmall,
@@ -97,7 +97,7 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.email],
                 onFieldSubmitted: (_) {
-                  if (!_loading) _enviarEnlace();
+                  if (!_loading) _sendLink();
                 },
                 style: AppStyles.inputTextStyle,
                 decoration: AppStyles.inputDecoration(
@@ -120,7 +120,7 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
             AuthSubmitButton(
               label: 'Enviar enlace',
               loading: _loading,
-              onPressed: _enviarEnlace,
+              onPressed: _sendLink,
             ),
             AppStyles.smallSeparator,
             Center(
