@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:portal_cliente/screens/splash_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 
-Future<void> main() async {
+void main() {
   if (kReleaseMode) {
     debugPrint = (message, {wrapWidth}) => {};
   } else {
