@@ -18,7 +18,7 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 | Navegación inferior con 3 pestañas (`home_screen.dart`)     | Hecho                                      |
 | App bar común y avatar con iniciales                        | Hecho                                      |
 | Cerrar sesión con confirmación                              | Hecho                                      |
-| Modelos Dart del contrato (`lib/models/`)                   | Hecho, con `aeatStatus` por quitar         |
+| Modelos Dart del contrato (`lib/models/`)                   | Hecho (sin `aeatStatus`)                   |
 | Capa de red (`services/`), llamadas a la API                | **Nada**                                   |
 | Gestión de estado                                           | **Nada** (solo `setState`)                 |
 | Inicio (A02), Documentos (A03), Detalle (A04), Perfil (A05) | **Esqueletos vacíos**                      |
@@ -193,12 +193,12 @@ Las estimaciones son orientativas.
 Dejar el proyecto coherente con el contrato actual antes de construir encima.
 
 - [x] Quitar `AeatStatus` y el campo `aeatStatus` de `lib/models/user_model.dart` (cambio de contrato del 26/11).
-- [ ] Actualizar `agent.md`: quitar `AeatStatus`, corregir la lista de endpoints (todos son `POST` con el token en el cuerpo, no `GET ?userUid=`), y la estructura de carpetas.
+- [x] Actualizar `agent.md`: quitar `AeatStatus`, corregir la lista de endpoints (todos son `POST` con el token en el cuerpo, no `GET ?userUid=`), y la estructura de carpetas.
 - [x] La fuente Sarabun está en `AppStyles.fontFamily` pero no está declarada en `pubspec.yaml`, así que hoy se ve la fuente por defecto. Añadir los `.ttf` a `assets/fonts/` y la sección `fonts:`.
 - [x] `lib/main.dart`: el prefijo de `debugPrint` es `[Receptari]` (de otro proyecto). Cambiarlo.
-- [ ] Quitar "Veri\*factu" del pie de `lib/widgets/auth_layout.dart`.
-- [ ] Renombrar a inglés las variables en castellano de `login_screen.dart`, `activate_account_screen.dart` y `user_avatar.dart` (`_ocultarPassword`, `_mostrarMensaje`, `recuperarPassword`…), como pide `agent.md`.
-- [ ] Hacer commit de `docs/API_CONTRACT.md` y `auth_layout.dart`, que están modificados sin confirmar.
+- [x] Quitar "Veri\*factu" del pie de `lib/widgets/auth_layout.dart`.
+- [x] Renombrar a inglés las variables en castellano de `login_screen.dart`, `activate_account_screen.dart` y `user_avatar.dart` (`_ocultarPassword`, `_mostrarMensaje`, `recuperarPassword`…), como pide `agent.md`. Incluye `destino` → `nextScreen` en `splash_screen.dart`.
+- [x] Hacer commit de `docs/API_CONTRACT.md` y `auth_layout.dart`, que estaban modificados sin confirmar.
 
 **Aprendizaje Flutter:** declarar fuentes y assets en `pubspec.yaml`; `flutter analyze`.
 **Hecho cuando:** `flutter analyze` sin avisos y la app arranca con Sarabun.
@@ -371,7 +371,7 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 | El pipeline tarda hasta 5 min en procesar                         | Límite de espera en el polling y mensaje claro (Fase 6); pedir que el trigger se baje a 1 min para la demo                         |
 | Subidas grandes agotan el tiempo                                  | Comprimir fotos, validar tamaño antes de enviar, timeout largo                                                                     |
 | 120 peticiones por minuto                                         | Debounce en la búsqueda, polling cada 3 s, sin reintentos en bucle                                                                 |
-| La fórmula fiscal no está cerrada                                 | El dashboard muestra IVA y saldo con aviso "orientativo"; sin "deducción estimada"                                                 |
+| El dashboard es una estimación                                    | El contrato lo da por validado para el MVP: la app muestra las cifras tal como llegan, como "orientativas", sin calcular nada ni inventar una "deducción estimada" |
 | Plazo justo (20 días para 13 a 17 de trabajo)                     | Puntos de control del 2 y el 11 de diciembre (§4) y orden de recorte (§6)                                                          |
 | El usuario de prueba no existe en Firebase o la invitación caduca | Preparar el cliente de prueba (usuario Firebase + `portalCreateTestInvitation()`) en la Fase 2 y tener uno de reserva para la demo |
 
@@ -380,4 +380,4 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 ## 8. Pendiente de decidir
 
 - Textos de los estados de factura que ve el cliente (confirmar con la gestoría).
-- Las tres preguntas fiscales para Daniel (§12 del plan de la API).
+- Antes de usar la app con clientes reales: que Daniel confirme la fórmula del dashboard y los plazos (§12 del plan de la API). Para el MVP del curso no bloquea.
