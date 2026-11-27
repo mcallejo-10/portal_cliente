@@ -248,7 +248,7 @@ Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 - [x] Timeout (30 s; las subidas necesitarán más) y captura de `SocketException` / `TimeoutException`.
 - [x] Reintento único: ante `AUTH_INVALID` / `AUTH_EXPIRED`, pedir `getIdToken(true)` y repetir una vez. Ante `RATE_LIMITED`, no reintentar.
 - [x] `repositories/profile_repository.dart` (clase abstracta con `getProfile()` y `registerClient()`) y `repositories/api_profile_repository.dart` (la implementa con `ApiClient`). Empieza solo por `getProfile()`. `ping` se prueba llamando directamente a `ApiClient`.
-- [ ] Android: añadir el permiso `INTERNET` en `android/app/src/main/AndroidManifest.xml` (en debug funciona sin él; en release no).
+- [x] Android: añadir el permiso `INTERNET` en `android/app/src/main/AndroidManifest.xml` (en debug funciona sin él; en release no).
 - [x] Tests unitarios: `fromJson` de los modelos y `ApiClient` con `MockClient` de `package:http/testing.dart` (respuesta correcta, `ok: false`, 302, sin red). *(Hechos: 17 tests en `test/`, con `ApiClient` y `ApiProfileRepository`. El mapeo de `PortalProfile` y `RegisterClientResult` se prueba a través del repository.)*
 
 **Aprendizaje Flutter:** `Future` / `async` / `await`; `jsonEncode` / `jsonDecode`; genéricos (`ApiResponse<T>` con función `fromData`); clases abstractas, `extends` y `@override` (patrón repository); excepciones propias y `try` / `on` / `catch`; inyección de dependencias por constructor para poder testear; `--dart-define`; primeros tests con `flutter test`.
