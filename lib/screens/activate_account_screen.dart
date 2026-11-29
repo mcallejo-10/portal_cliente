@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:portal_cliente/services/auth_exception.dart';
 
 import '../styles/app_styles.dart';
 import '../widgets/auth_layout.dart';
@@ -38,18 +39,8 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      if (e.code == 'invalid-email') {
-        _showMessage('El correo electrónico no es válido.');
-        return;
-      }
-      if (e.code == 'too-many-requests') {
-        _showMessage('Demasiados intentos. Inténtalo de nuevo más tarde.');
-        return;
-      }
-      if (e.code == 'network-request-failed') {
-        _showMessage('Sin conexión. Revisa tu red e inténtalo de nuevo.');
-        return;
-      }
+      _showMessage(AuthException.fromCode(e.code).message);
+      return;
     } finally {
       if (mounted) setState(() => _loading = false);
     }

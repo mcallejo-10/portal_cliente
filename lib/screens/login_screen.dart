@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../services/auth_exception.dart';
 import '../styles/app_styles.dart';
 import '../widgets/auth_layout.dart';
 import 'activate_account_screen.dart';
@@ -62,28 +63,9 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const HomeScreen()),
       );
     } on FirebaseAuthException catch (e) {
-      _showMessage(_errorMessage(e.code));
+      _showMessage(AuthException.fromCode(e.code).message);
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  String _errorMessage(String code) {
-    switch (code) {
-      case 'invalid-credential':
-      case 'wrong-password':
-      case 'user-not-found':
-        return 'Correo o contraseña incorrectos.';
-      case 'invalid-email':
-        return 'El correo electrónico no es válido.';
-      case 'user-disabled':
-        return 'Esta cuenta está desactivada. Contacta con nosotros.';
-      case 'too-many-requests':
-        return 'Demasiados intentos. Inténtalo de nuevo más tarde.';
-      case 'network-request-failed':
-        return 'Sin conexión. Revisa tu red e inténtalo de nuevo.';
-      default:
-        return 'No se ha podido iniciar sesión. Inténtalo de nuevo.';
     }
   }
 
@@ -181,8 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             AppStyles.smallSeparator,
             InkWell(
-              onTap: () =>
-                  setState(() => _rememberDevice = !_rememberDevice),
+              onTap: () => setState(() => _rememberDevice = !_rememberDevice),
               borderRadius: BorderRadius.circular(AppStyles.buttonBorderRadius),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
