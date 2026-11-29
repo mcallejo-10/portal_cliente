@@ -1,9 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:portal_cliente/firebase_options.dart';
 import 'package:portal_cliente/screens/splash_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 
-void main() {
+void main() async {
   if (kReleaseMode) {
     debugPrint = (message, {wrapWidth}) => {};
   } else {
@@ -15,6 +17,7 @@ void main() {
     };
   }
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const MainApp());
 }

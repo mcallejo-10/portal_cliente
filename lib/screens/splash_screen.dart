@@ -1,7 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:portal_cliente/firebase_options.dart';
 import 'package:portal_cliente/screens/home_screen.dart';
 import 'package:portal_cliente/screens/login_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
@@ -46,9 +44,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> init() async {
     await Future.delayed(Duration(seconds: 2));
     status = "Cargando base de datos...";
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+
     if (!mounted) return;
     final user = FirebaseAuth.instance.currentUser;
     final Widget nextScreen = (user != null && user.emailVerified)
