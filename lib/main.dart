@@ -2,7 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:portal_cliente/config/api_config.dart';
 import 'package:portal_cliente/firebase_options.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
@@ -34,6 +36,9 @@ void main() async {
     getToken: (refresh) => authRepository.getIdToken(forceRefresh: refresh),
   );
   final profileRepository = ApiProfileRepository(apiClient);
+
+  await initializeDateFormatting('es');
+
   runApp(
     ChangeNotifierProvider(
       create: (_) =>
@@ -48,6 +53,16 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(theme: AppStyles.appTheme, home: const AuthGate());
+    return MaterialApp(
+      theme: AppStyles.appTheme,
+      home: const AuthGate(),
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+    );
   }
 }
