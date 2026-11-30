@@ -1,6 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/session_provider.dart';
 import '../styles/app_styles.dart';
 import 'user_avatar.dart';
 
@@ -24,7 +25,7 @@ class PortalAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final profile = context.watch<SessionProvider>().profile;
 
     return AppBar(
       automaticallyImplyLeading: false,
@@ -81,9 +82,8 @@ class PortalAppBar extends StatelessWidget implements PreferredSizeWidget {
             onTap: onAvatarPressed,
             customBorder: const CircleBorder(),
             child: UserAvatar(
-              name: user?.displayName,
-              email: user?.email,
-              photoUrl: user?.photoURL,
+              name: profile?.client.name,
+              email: profile?.email,
             ),
           ),
         ),
