@@ -286,7 +286,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [ ] Tarjeta "Tu gestor" con `managerEmail` y botón que abre el correo (`url_launcher`).
 - [ ] Fila "Cambiar contraseña": envía el enlace con el método que ya existe y muestra confirmación.
 - [ ] Datos de cuenta: correo, miembro desde, último acceso.
-- [ ] Mantener el botón de cerrar sesión; convertir la pantalla en desplazable.
+- [x] Mantener el botón de cerrar sesión; convertir la pantalla en desplazable.
 - [ ] Versión de la app en el pie **(opcional)**.
 
 **Aprendizaje Flutter:** composición de widgets y extracción de componentes; `ListTile`, `Card`, `SingleChildScrollView`; formateo con `intl`; localización; abrir apps externas.
