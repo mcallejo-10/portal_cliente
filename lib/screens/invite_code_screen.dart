@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/services/api_exception.dart';
+import 'package:portal_cliente/styles/app_styles.dart';
+import 'package:portal_cliente/widgets/auth_layout.dart';
 import 'package:provider/provider.dart';
 
 class InviteCodeScreen extends StatefulWidget {
@@ -24,40 +26,59 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Introduce el código de invitación')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
+    return AuthLayout(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Activa tu cuenta', style: AppStyles.subheadingStyle),
+            AppStyles.tinySeparator,
+            const Text(
+              'Introduce el código de invitación que te ha enviado tu gestoría',
+              style: AppStyles.bodySmall,
+            ),
+            AppStyles.mediumSeparator,
+            AuthField(
+              label: 'Código de invitación',
+              field: TextFormField(
                 controller: _codeController,
-                decoration: const InputDecoration(
-                  labelText: 'Código de invitación',
+                // Un código no es una palabra: que el teclado no lo "corrija".
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) {
+                  if (!_loading) _submit();
+                },
+                style: AppStyles.inputTextStyle,
+                decoration: AppStyles.inputDecoration(
+                  hintText: 'Pega aquí tu código',
+                  prefixIcon: Icons.key_outlined,
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Por favor, introduce el código de invitación';
+                    return 'Introduce el código de invitación';
                   }
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _loading ? null : _submit,
-                child: const Text('Enviar'),
-              ),
-              // Sin esto, quien entra con el correo equivocado se queda
-              // atrapado en esta pantalla.
-              TextButton(
+            ),
+            AppStyles.mediumSeparator,
+            AuthSubmitButton(
+              label: 'Activar cuenta',
+              loading: _loading,
+              onPressed: _submit,
+            ),
+            AppStyles.smallSeparator,
+            Center(
+              child: TextButton(
+                // Sin esto, quien entra con el correo equivocado se queda
+                // atrapado en esta pantalla.
                 onPressed: () => context.read<SessionProvider>().signOut(),
                 child: const Text('Usar otra cuenta'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
