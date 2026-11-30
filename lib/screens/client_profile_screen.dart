@@ -54,21 +54,30 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<SessionProvider>().profile;
+    if (profile == null) return const SizedBox.shrink();
 
     return Scaffold(
       appBar: const PortalAppBar(title: 'Perfil'),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppStyles.spacing16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (profile?.email != null)
-              Text(
-                profile!.email,
-                style: AppStyles.bodyStyle,
-                textAlign: TextAlign.center,
-              ),
-            const Spacer(),
+            _ProfileSection(
+              title: 'Empresa',
+              child: Text(profile.client.name), // se rellena en el paso 3
+            ),
+            AppStyles.mediumSeparator,
+            _ProfileSection(
+              title: 'Tu gestor',
+              child: Text(profile.managerEmail), // paso 7
+            ),
+            AppStyles.mediumSeparator,
+            _ProfileSection(
+              title: 'Tu cuenta',
+              child: Text(profile.email), // pasos 5 y 6
+            ),
+            AppStyles.bigSeparator,
             SizedBox(
               height: AppStyles.buttonHeight,
               child: FilledButton.icon(
@@ -84,6 +93,33 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                 style: AppStyles.logOutButtonStyle,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSection extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _ProfileSection({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      shape: AppStyles.cardShape,
+      elevation: AppStyles.cardElevation,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: AppStyles.cardContentPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: AppStyles.subtitleStyle),
+            AppStyles.smallSeparator,
+            child,
           ],
         ),
       ),
