@@ -271,7 +271,7 @@ Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta es
 - [ ] Correo sin verificar: hoy el login cierra la sesión y muestra un aviso. Añadir "Reenviar correo de verificación" **(opcional)**.
 - [x] `splash_screen.dart`: quitar la espera fija de 2 s y el `setState` posterior a la navegación.
 - [ ] `PortalAppBar` y `ClientProfileScreen` leen el usuario del provider, no de `FirebaseAuth.instance`. Al tocar el avatar se va a la pestaña Perfil.
-- [ ] Probar el flujo completo con `portalCreateTestInvitation()` (ver §10 del contrato).
+- [x] Probar el flujo completo con `portalCreateTestInvitation()` (ver §10 del contrato).
 
 **Aprendizaje Flutter:** `ChangeNotifier`, `notifyListeners`, `context.watch` / `context.read` / `Consumer`; por qué subir el estado por encima de las pantallas; navegación declarativa según estado frente a `Navigator.push` imperativo; `enum` con `switch` exhaustivo; ciclo de vida y `mounted`.
 **Hecho cuando:** una cuenta nueva pasa por invitación y entra; una bloqueada no ve datos; al reabrir la app se entra sin volver a hacer login.
