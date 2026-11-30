@@ -1,9 +1,17 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:portal_cliente/config/api_config.dart';
 import 'package:portal_cliente/firebase_options.dart';
+import 'package:portal_cliente/providers/session_provider.dart';
+import 'package:portal_cliente/repositories/api_profile_repository.dart';
+import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
 import 'package:portal_cliente/screens/splash_screen.dart';
+import 'package:portal_cliente/services/api_client.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
+import 'package:provider/provider.dart';
 
 void main() async {
   if (kReleaseMode) {
@@ -19,7 +27,20 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const MainApp());
+  final authRepository = FirebaseAuthRepository(FirebaseAuth.instance);
+  final apiClient = ApiClient(
+    httpClient: http.Client(),
+    baseUrl: baseUrl,
+    getToken: (refresh) => authRepository.getIdToken(forceRefresh: refresh),
+  );
+  final profileRepository = ApiProfileRepository(apiClient);
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) =>
+          SessionProvider(authRepository, profileRepository)..start(),
+      child: const MainApp(),
+    ),
+  );
 }
 
 class MainApp extends StatelessWidget {
