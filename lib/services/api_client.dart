@@ -19,8 +19,6 @@ class ApiClient {
   ApiException _exception(ApiErrorCode code, String message) =>
       ApiException(message, ApiError(code: code, message: message));
 
-  /// Método público: lo llaman los repositories. Hace una llamada y, si el
-  /// token ha caducado o es inválido, repite UNA vez con un token renovado.
   Future<T> post<T>(
     String action, {
     Map<String, dynamic> data = const {},
@@ -45,7 +43,6 @@ class ApiClient {
     }
   }
 
-  /// Un único intento de llamada (sin reintentos).
   Future<T> _send<T>(
     String action, {
     Map<String, dynamic> data = const {},
@@ -60,7 +57,6 @@ class ApiClient {
       'data': data,
     };
 
-    // 2. Si la acción requiere sesión, añadimos el token
     if (auth) {
       final token = await getToken?.call(refreshToken);
       if (token == null) {
@@ -69,7 +65,6 @@ class ApiClient {
       body['idToken'] = token;
     }
 
-    // 3. Enviamos y, si hay redirección, la seguimos
     http.Response response;
     try {
       response = await _httpClient
@@ -85,7 +80,6 @@ class ApiClient {
         if (location == null) {
           throw _exception(ApiErrorCode.unknown, 'Redirección sin destino');
         }
-        // GET, nunca otro POST: el POST ya ejecutó la acción
         response = await _httpClient.get(Uri.parse(location)).timeout(_timeout);
       }
     } on TimeoutException {
@@ -129,7 +123,6 @@ class ApiClient {
       throw ApiException(error.message, error);
     }
 
-    // 6. Devolvemos los datos ya convertidos
     return result.data as T;
   }
 }
