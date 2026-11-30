@@ -1,8 +1,10 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:portal_cliente/screens/login_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/session_provider.dart';
+import '../services/auth_exception.dart';
 
 class ClientProfileScreen extends StatefulWidget {
   const ClientProfileScreen({super.key});
@@ -36,14 +38,9 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
 
     setState(() => _signingOut = true);
     try {
-      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
-      // buidar per no poder tornan enrere
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
-      );
-    } on FirebaseAuthException {
+      await context.read<SessionProvider>().signOut();
+    } on AuthException {
       if (!mounted) return;
       setState(() => _signingOut = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,7 +53,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final profile = context.watch<SessionProvider>().profile;
 
     return Scaffold(
       appBar: const PortalAppBar(title: 'Perfil'),
@@ -65,9 +62,9 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (user?.email != null)
+            if (profile?.email != null)
               Text(
-                user!.email!,
+                profile!.email,
                 style: AppStyles.bodyStyle,
                 textAlign: TextAlign.center,
               ),
