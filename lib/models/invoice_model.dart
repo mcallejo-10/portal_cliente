@@ -61,7 +61,11 @@ class InvoiceSummary {
       irpf: (json['irpf'] as num?)?.toDouble() ?? 0,
       total: (json['total'] as num?)?.toDouble() ?? 0,
       currency: json['currency'] as String? ?? 'EUR',
-      status: enumFromApi(InvoiceStatus.values, json['status'], InvoiceStatus.unknown),
+      status: enumFromApi(
+        InvoiceStatus.values,
+        json['status'],
+        InvoiceStatus.unknown,
+      ),
       hasPdf: json['hasPdf'] as bool? ?? false,
     );
   }
@@ -94,7 +98,15 @@ class InvoicePage {
   }
 }
 
-enum UploadState { enCola, procesando, revision, procesado, error, duplicado, unknown }
+enum UploadState {
+  enCola,
+  procesando,
+  revision,
+  procesado,
+  error,
+  duplicado,
+  unknown,
+}
 
 class UploadResult {
   const UploadResult({required this.uploadId, required this.fileId});
@@ -129,7 +141,11 @@ class UploadStatusResult {
     return UploadStatusResult(
       uploadId: json['uploadId'] as String? ?? '',
       fileId: json['fileId'] as String? ?? '',
-      status: enumFromApi(UploadState.values, json['status'], UploadState.unknown),
+      status: enumFromApi(
+        UploadState.values,
+        json['status'],
+        UploadState.unknown,
+      ),
       notes: json['notes'] as String? ?? '',
       updatedAt: json['updatedAt'] as String? ?? '',
     );
