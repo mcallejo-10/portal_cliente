@@ -39,16 +39,16 @@ Cómo usar este documento: cada fase tiene tareas con casilla, lo que se aprende
 
 ### Patrón repository: qué hace cada capa
 
-Es el patrón de las diapositivas del curso ("10B - Patró Repositori") y del ejemplo del tutor (`RecipeRepository`, `ApiRecipeRepository`, `FirebaseRecipeRepository`). La idea: la pantalla y el provider solo conocen una **clase abstracta** (el "enchufe") que dice *qué se puede pedir*. Una clase concreta dice *cómo se hace*. Si cambia la API, se cambia la implementación y no la app.
+Es el patrón de las diapositivas del curso ("10B - Patró Repositori") y del ejemplo del tutor (`RecipeRepository`, `ApiRecipeRepository`, `FirebaseRecipeRepository`). La idea: la pantalla y el provider solo conocen una **clase abstracta** (el "enchufe") que dice _qué se puede pedir_. Una clase concreta dice _cómo se hace_. Si cambia la API, se cambia la implementación y no la app.
 
-| | **Repository** (`lib/repositories/`) | **Provider** (`lib/providers/`) |
-|---|---|---|
-| Pregunta que responde | *¿Qué datos puede pedir la app?* | *¿Qué está viendo ahora la pantalla?* |
-| Qué hace | Un método por cosa que necesita la app, que devuelve modelos Dart. La abstracta lo declara; `Api…Repository` lo implementa con `ApiClient` | Guarda el estado de la interfaz: cargando, lista, filtro, error |
-| Guarda estado | No. Recibe parámetros y devuelve un `Future` | Sí. Variables que cambian con el tiempo |
-| Avisa a la UI | No sabe que la UI existe | Llama a `notifyListeners()` y los widgets se repintan |
-| Importa Flutter | No (Dart puro): fácil de testear | Sí (`ChangeNotifier`) |
-| Ejemplo | `InvoiceRepository.getInvoices(tipo: 'RECIBIDAS', page: 2)` | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
+|                       | **Repository** (`lib/repositories/`)                                                                                                       | **Provider** (`lib/providers/`)                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Pregunta que responde | _¿Qué datos puede pedir la app?_                                                                                                           | _¿Qué está viendo ahora la pantalla?_                                                    |
+| Qué hace              | Un método por cosa que necesita la app, que devuelve modelos Dart. La abstracta lo declara; `Api…Repository` lo implementa con `ApiClient` | Guarda el estado de la interfaz: cargando, lista, filtro, error                          |
+| Guarda estado         | No. Recibe parámetros y devuelve un `Future`                                                                                               | Sí. Variables que cambian con el tiempo                                                  |
+| Avisa a la UI         | No sabe que la UI existe                                                                                                                   | Llama a `notifyListeners()` y los widgets se repintan                                    |
+| Importa Flutter       | No (Dart puro): fácil de testear                                                                                                           | Sí (`ChangeNotifier`)                                                                    |
+| Ejemplo               | `InvoiceRepository.getInvoices(tipo: 'RECIBIDAS', page: 2)`                                                                                | `InvoicesProvider` con `items`, `isLoading`, `error`, `selectedFilter`, `loadNextPage()` |
 
 Una analogía: el repository es el repartidor que trae el pedido (y da igual en qué moto venga); el provider es la mesa donde se sirve, que sabe qué hay encima y avisa cuando cambia.
 
@@ -120,12 +120,12 @@ final InvoiceRepository invoiceRepository = ApiInvoiceRepository(apiClient);
 
 Repositorios del proyecto (pocos, para no alargar el trabajo):
 
-| Repository | Implementación | Métodos |
-|---|---|---|
-| `AuthRepository` (Fase 2) | `FirebaseAuthRepository` | login, logout, enlace de contraseña, token |
-| `ProfileRepository` | `ApiProfileRepository` | `getProfile`, `registerClient` |
-| `InvoiceRepository` | `ApiInvoiceRepository` | `getInvoices`, `getInvoice`, `getInvoiceFile`, `uploadInvoice`, `getUploadStatus` |
-| `DashboardRepository` | `ApiDashboardRepository` | `getDashboard` |
+| Repository                | Implementación           | Métodos                                                                           |
+| ------------------------- | ------------------------ | --------------------------------------------------------------------------------- |
+| `AuthRepository` (Fase 2) | `FirebaseAuthRepository` | login, logout, enlace de contraseña, token                                        |
+| `ProfileRepository`       | `ApiProfileRepository`   | `getProfile`, `registerClient`                                                    |
+| `InvoiceRepository`       | `ApiInvoiceRepository`   | `getInvoices`, `getInvoice`, `getInvoiceFile`, `uploadInvoice`, `getUploadStatus` |
+| `DashboardRepository`     | `ApiDashboardRepository` | `getDashboard`                                                                    |
 
 `ping` no es de ningún repository: solo sirve para probar la conexión. Se llama directamente a `ApiClient` en la prueba de la Fase 1.
 
@@ -242,14 +242,14 @@ Dejar el proyecto coherente con el contrato actual antes de construir encima.
 Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 
 - [x] Añadir `http`. Crear `config/api_config.dart` que lea la URL con `String.fromEnvironment`. Crear el archivo de entorno, añadirlo a `.gitignore` y configurar el lanzamiento en `.vscode/launch.json`.
-- [x] `services/api_exception.dart`: una excepción propia con `ApiErrorCode`, mensaje y `requestId`. Añadir casos para "sin conexión" y "tiempo agotado", que no vienen de la API. *(Sin `requestId` por ahora: opcional, se puede añadir cuando haga falta para soporte.)*
+- [x] `services/api_exception.dart`: una excepción propia con `ApiErrorCode`, mensaje y `requestId`. Añadir casos para "sin conexión" y "tiempo agotado", que no vienen de la API. _(Sin `requestId` por ahora: opcional, se puede añadir cuando haga falta para soporte.)_
 - [x] `services/api_client.dart`: un método `post(action, data, {auth})` que monta el envoltorio (`action`, `apiVersion: "1"`, `idToken`, `data`), envía, decodifica y devuelve `ApiResponse<T>` o lanza `ApiException`.
 - [x] **Redirección 302.** Apps Script responde al `POST` con un 302 hacia `googleusercontent.com`, y el cliente HTTP de Dart no sigue redirecciones en `POST`. Hay que leer la cabecera `location` y hacer un `GET` a esa URL. Pruébalo con `ping` en un dispositivo real.
 - [x] Timeout (30 s; las subidas necesitarán más) y captura de `SocketException` / `TimeoutException`.
 - [x] Reintento único: ante `AUTH_INVALID` / `AUTH_EXPIRED`, pedir `getIdToken(true)` y repetir una vez. Ante `RATE_LIMITED`, no reintentar.
 - [x] `repositories/profile_repository.dart` (clase abstracta con `getProfile()` y `registerClient()`) y `repositories/api_profile_repository.dart` (la implementa con `ApiClient`). Empieza solo por `getProfile()`. `ping` se prueba llamando directamente a `ApiClient`.
 - [x] Android: añadir el permiso `INTERNET` en `android/app/src/main/AndroidManifest.xml` (en debug funciona sin él; en release no).
-- [x] Tests unitarios: `fromJson` de los modelos y `ApiClient` con `MockClient` de `package:http/testing.dart` (respuesta correcta, `ok: false`, 302, sin red). *(Hechos: 17 tests en `test/`, con `ApiClient` y `ApiProfileRepository`. El mapeo de `PortalProfile` y `RegisterClientResult` se prueba a través del repository.)*
+- [x] Tests unitarios: `fromJson` de los modelos y `ApiClient` con `MockClient` de `package:http/testing.dart` (respuesta correcta, `ok: false`, 302, sin red). _(Hechos: 17 tests en `test/`, con `ApiClient` y `ApiProfileRepository`. El mapeo de `PortalProfile` y `RegisterClientResult` se prueba a través del repository.)_
 
 **Aprendizaje Flutter:** `Future` / `async` / `await`; `jsonEncode` / `jsonDecode`; genéricos (`ApiResponse<T>` con función `fromData`); clases abstractas, `extends` y `@override` (patrón repository); excepciones propias y `try` / `on` / `catch`; inyección de dependencias por constructor para poder testear; `--dart-define`; primeros tests con `flutter test`.
 **Hecho cuando:** `ping` devuelve `pong: true` desde el móvil y los tests pasan.
@@ -259,8 +259,8 @@ Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta está activa.
 
 - [ ] Añadir `provider`. Mover `Firebase.initializeApp` de `splash_screen.dart` a `main()` y envolver la app en `MultiProvider`.
-- [ ] `repositories/auth_repository.dart` (abstracta) y `repositories/firebase_auth_repository.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
-- [ ] `providers/session_provider.dart` con un estado claro: `loading`, `signedOut`, `pendingInvite`, `active` (con `PortalProfile`), `blocked`, `error`.
+- [x] `repositories/auth_repository.dart` (abstracta) y `repositories/firebase_auth_repository.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
+- [x] `providers/session_provider.dart` con un estado claro: `loading`, `signedOut`, `pendingInvite`, `active` (con `PortalProfile`), `blocked`, `error`.
 - [ ] Lógica al arrancar y tras el login: si hay usuario verificado → `getProfile` →
   - correcto → Home;
   - `ACCOUNT_PENDING` → pantalla de código de invitación;
@@ -398,16 +398,16 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 
 ## 7. Riesgos
 
-| Riesgo                                                            | Qué hacer                                                                                                                          |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| El 302 de Apps Script rompe los `POST`                            | Resolverlo en la Fase 1 con `ping`, antes de cualquier pantalla                                                                    |
-| Cada llamada a Apps Script tarda 1 a 3 s                          | Guardar perfil y dashboard en los providers; pintar lo que ya se tiene mientras se recarga                                         |
-| El pipeline tarda hasta 5 min en procesar                         | Límite de espera en el polling y mensaje claro (Fase 6); pedir que el trigger se baje a 1 min para la demo                         |
-| Subidas grandes agotan el tiempo                                  | Comprimir fotos, validar tamaño antes de enviar, timeout largo                                                                     |
-| 120 peticiones por minuto                                         | Debounce en la búsqueda, polling cada 3 s, sin reintentos en bucle                                                                 |
+| Riesgo                                                            | Qué hacer                                                                                                                                                          |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| El 302 de Apps Script rompe los `POST`                            | Resolverlo en la Fase 1 con `ping`, antes de cualquier pantalla                                                                                                    |
+| Cada llamada a Apps Script tarda 1 a 3 s                          | Guardar perfil y dashboard en los providers; pintar lo que ya se tiene mientras se recarga                                                                         |
+| El pipeline tarda hasta 5 min en procesar                         | Límite de espera en el polling y mensaje claro (Fase 6); pedir que el trigger se baje a 1 min para la demo                                                         |
+| Subidas grandes agotan el tiempo                                  | Comprimir fotos, validar tamaño antes de enviar, timeout largo                                                                                                     |
+| 120 peticiones por minuto                                         | Debounce en la búsqueda, polling cada 3 s, sin reintentos en bucle                                                                                                 |
 | El dashboard es una estimación                                    | El contrato lo da por validado para el MVP: la app muestra las cifras tal como llegan, como "orientativas", sin calcular nada ni inventar una "deducción estimada" |
-| Plazo justo (20 días para 13 a 17 de trabajo)                     | Puntos de control del 2 y el 11 de diciembre (§4) y orden de recorte (§6)                                                          |
-| El usuario de prueba no existe en Firebase o la invitación caduca | Preparar el cliente de prueba (usuario Firebase + `portalCreateTestInvitation()`) en la Fase 2 y tener uno de reserva para la demo |
+| Plazo justo (20 días para 13 a 17 de trabajo)                     | Puntos de control del 2 y el 11 de diciembre (§4) y orden de recorte (§6)                                                                                          |
+| El usuario de prueba no existe en Firebase o la invitación caduca | Preparar el cliente de prueba (usuario Firebase + `portalCreateTestInvitation()`) en la Fase 2 y tener uno de reserva para la demo                                 |
 
 ---
 
