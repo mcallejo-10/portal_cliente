@@ -267,7 +267,7 @@ Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta es
   - `ACCOUNT_DISABLED` / `FORBIDDEN` → pantalla de cuenta bloqueada con botón de cerrar sesión;
   - sin red → pantalla de error con "Reintentar".
 - [x] Sustituir los `Navigator.pushReplacement` de splash, login y logout por un widget raíz que elija pantalla según el estado de la sesión.
-- [ ] `screens/invite_code_screen.dart`: campo del código, llamada a `registerClient`, mensajes para `FORBIDDEN` (código inválido, caducado o usado) y `RATE_LIMITED`. Reutiliza `AuthLayout`, `AuthField` y `AuthSubmitButton`.
+- [x] `screens/invite_code_screen.dart`: campo del código, llamada a `registerClient`, mensajes para `FORBIDDEN` (código inválido, caducado o usado) y `RATE_LIMITED`. Reutiliza `AuthLayout`, `AuthField` y `AuthSubmitButton`.
 - [ ] Correo sin verificar: hoy el login cierra la sesión y muestra un aviso. Añadir "Reenviar correo de verificación" **(opcional)**.
 - [x] `splash_screen.dart`: quitar la espera fija de 2 s y el `setState` posterior a la navegación.
 - [ ] `PortalAppBar` y `ClientProfileScreen` leen el usuario del provider, no de `FirebaseAuth.instance`. Al tocar el avatar se va a la pestaña Perfil.
