@@ -1,12 +1,11 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/session_provider.dart';
 import '../services/auth_exception.dart';
 import '../styles/app_styles.dart';
 import '../widgets/auth_layout.dart';
 import 'activate_account_screen.dart';
-import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> {
   static final _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
   bool _loading = false;
   bool _obscurePassword = true;
-  bool _rememberDevice = true;
 
   @override
   void dispose() {
@@ -36,34 +34,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _loading = true);
     try {
-      // La persistencia de sesión solo es configurable en web; en móvil
-      // Firebase mantiene siempre la sesión en el dispositivo.
-      if (kIsWeb) {
-        await FirebaseAuth.instance.setPersistence(
-          _rememberDevice ? Persistence.LOCAL : Persistence.SESSION,
-        );
-      }
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+      // Sin navegación: si el login va bien, el SessionProvider cambia de
+      // estado y el AuthGate muestra la pantalla que toca.
+      await context.read<SessionProvider>().signIn(
+        _emailController.text.trim(),
+        _passwordController.text,
       );
-
-      final user = credential.user;
-      if (user == null || !user.emailVerified) {
-        await FirebaseAuth.instance.signOut();
-        _showMessage(
-          'Debes verificar tu correo electrónico antes de entrar. Revisa tu bandeja de entrada.',
-        );
-        return;
-      }
-
+    } on AuthException catch (e) {
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
-    } on FirebaseAuthException catch (e) {
-      _showMessage(AuthException.fromCode(e.code).message);
+      _showMessage(e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -159,32 +138,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   }
                   return null;
                 },
-              ),
-            ),
-            AppStyles.smallSeparator,
-            InkWell(
-              onTap: () => setState(() => _rememberDevice = !_rememberDevice),
-              borderRadius: BorderRadius.circular(AppStyles.buttonBorderRadius),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppStyles.spacing4,
-                ),
-                child: Row(
-                  children: [
-                    Checkbox(
-                      value: _rememberDevice,
-                      onChanged: (value) =>
-                          setState(() => _rememberDevice = value ?? false),
-                    ),
-                    const SizedBox(width: AppStyles.spacing4),
-                    const Flexible(
-                      child: Text(
-                        'Recordar mi dispositivo',
-                        style: AppStyles.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
             AppStyles.mediumSeparator,
