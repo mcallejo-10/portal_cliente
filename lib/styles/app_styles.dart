@@ -310,6 +310,9 @@ class AppStyles {
   /// Icon Size
   static const double iconSize = 28;
 
+  /// Icono grande de estado (p. ej. cuenta bloqueada), dentro de un círculo.
+  static const double statusIconSize = 36;
+
   /// Icon Button Padding
   static const double iconButtonPaddingVertical = 6;
   static const double iconButtonPaddingHorizontal = 20;

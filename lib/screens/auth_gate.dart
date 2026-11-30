@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
+import 'package:portal_cliente/screens/account_blocked_screen.dart';
 import 'package:portal_cliente/screens/home_screen.dart';
 import 'package:portal_cliente/screens/invite_code_screen.dart';
 import 'package:portal_cliente/screens/login_screen.dart';
@@ -18,7 +19,7 @@ class AuthGate extends StatelessWidget {
       SessionStatus.signedOut => const LoginScreen(),
       SessionStatus.active => const HomeScreen(),
       SessionStatus.pendingInvite => const InviteCodeScreen(),
-      SessionStatus.blocked => const _Placeholder('Cuenta bloqueada'),
+      SessionStatus.blocked => const AccountBlockedScreen(),
       SessionStatus.error => _Placeholder(
         session.errorMessage ?? 'Ha ocurrido un error',
         showRetry: true,
