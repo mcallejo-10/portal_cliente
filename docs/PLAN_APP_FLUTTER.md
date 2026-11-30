@@ -258,7 +258,7 @@ Es la fase con más riesgo técnico: hazla antes que cualquier pantalla.
 
 Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta está activa.
 
-- [ ] Añadir `provider`. Mover `Firebase.initializeApp` de `splash_screen.dart` a `main()` y envolver la app en `MultiProvider`.
+- [x] Añadir `provider`. Mover `Firebase.initializeApp` de `splash_screen.dart` a `main()` y envolver la app en `ChangeNotifierProvider` (pasará a `MultiProvider` cuando haya un segundo provider, en la Fase 4).
 - [x] `repositories/auth_repository.dart` (abstracta) y `repositories/firebase_auth_repository.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
 - [x] `providers/session_provider.dart` con un estado claro: `loading`, `signedOut`, `pendingInvite`, `active` (con `PortalProfile`), `blocked`, `error`.
 - [ ] Lógica al arrancar y tras el login: si hay usuario verificado → `getProfile` →
