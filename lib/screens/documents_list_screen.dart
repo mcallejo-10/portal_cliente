@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
 
 class DocumentsListScreen extends StatefulWidget {
-  const DocumentsListScreen({super.key});
+  const DocumentsListScreen({super.key, this.onAvatarPressed});
+
+  /// Lo pasa HomeScreen: al tocar el avatar, cambia a la pestaña Perfil.
+  final VoidCallback? onAvatarPressed;
 
   @override
   DocumentsListScreenState createState() => DocumentsListScreenState();
@@ -12,7 +15,10 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PortalAppBar(title: 'Documentos'),
+      appBar: PortalAppBar(
+        title: 'Documentos',
+        onAvatarPressed: widget.onAvatarPressed,
+      ),
       body: Center(child: Text('Documents List')),
     );
   }

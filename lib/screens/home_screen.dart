@@ -14,12 +14,19 @@ class HomeScreen extends StatefulWidget {
 }
 
 class HomeScreenState extends State<HomeScreen> {
+  static const _profileTab = 2;
   int selectedIndex = 0;
+
+  // Las pantallas hijas no pueden cambiar selectedIndex (es de este State),
+  // así que les pasamos esta función para que el avatar nos avise.
+  void _goToProfile() => setState(() => selectedIndex = _profileTab);
+
   @override
   Widget build(BuildContext context) {
     final screens = [
-      const MainScreen(),
-      const DocumentsListScreen(),
+      MainScreen(onAvatarPressed: _goToProfile),
+      DocumentsListScreen(onAvatarPressed: _goToProfile),
+      // Ya estamos en Perfil: el avatar no necesita hacer nada.
       const ClientProfileScreen(),
     ];
 
