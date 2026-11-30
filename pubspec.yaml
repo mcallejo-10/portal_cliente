@@ -20,6 +20,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
@@ -38,3 +39,13 @@ flutter:
           weight: 600
         - asset: assets/fonts/Sarabun-Bold.ttf
           weight: 700
+
+# Splash nativo: lo que se ve mientras Flutter y Firebase arrancan.
+# Mismo fondo y logo que SplashScreen para que la transición no se note.
+# Tras cambiar algo aquí: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F8F6F6" # AppStyles.backgroundDefault
+  image: assets/splash/splash_logo.png
+  android_12:
+    color: "#F8F6F6"
+    image: assets/splash/splash_logo_android12.png
