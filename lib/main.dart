@@ -8,7 +8,7 @@ import 'package:portal_cliente/firebase_options.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/repositories/api_profile_repository.dart';
 import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
-import 'package:portal_cliente/screens/splash_screen.dart';
+import 'package:portal_cliente/screens/auth_gate.dart';
 import 'package:portal_cliente/services/api_client.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:provider/provider.dart';
@@ -48,6 +48,6 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(theme: AppStyles.appTheme, home: const SplashScreen());
+    return MaterialApp(theme: AppStyles.appTheme, home: const AuthGate());
   }
 }

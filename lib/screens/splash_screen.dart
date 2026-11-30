@@ -1,24 +1,10 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:portal_cliente/screens/home_screen.dart';
-import 'package:portal_cliente/screens/login_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 
-class SplashScreen extends StatefulWidget {
+/// Pantalla de carga. Solo dibuja el logo: no decide nada ni navega.
+/// El AuthGate la muestra mientras la sesión está en `loading`.
+class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  String status = "Cargando...";
-
-  @override
-  void initState() {
-    super.initState();
-    init();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,28 +18,12 @@ class _SplashScreenState extends State<SplashScreen> {
               height: AppStyles.splashScreenLogoHeight,
               width: AppStyles.splashScreenLogoWidth,
             ),
-            Text('PORTAL CLIENTE', style: AppStyles.bodySmall),
+            const Text('PORTAL CLIENTE', style: AppStyles.bodySmall),
             AppStyles.mediumSeparator,
-            Text(status, style: AppStyles.bodySmall),
+            const Text('Cargando...', style: AppStyles.bodySmall),
           ],
         ),
       ),
     );
-  }
-
-  Future<void> init() async {
-    await Future.delayed(Duration(seconds: 2));
-    status = "Cargando base de datos...";
-
-    if (!mounted) return;
-    final user = FirebaseAuth.instance.currentUser;
-    final Widget nextScreen = (user != null && user.emailVerified)
-        ? const HomeScreen()
-        : const LoginScreen();
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => nextScreen),
-    );
-    setState(() {});
   }
 }
