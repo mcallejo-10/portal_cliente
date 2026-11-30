@@ -1,6 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/services/auth_exception.dart';
+import 'package:provider/provider.dart';
 
 import '../styles/app_styles.dart';
 import '../widgets/auth_layout.dart';
@@ -34,12 +35,12 @@ class _ActivateAccountScreenState extends State<ActivateAccountScreen> {
 
     setState(() => _loading = true);
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: _emailController.text.trim(),
+      await context.read<SessionProvider>().sendPasswordReset(
+        _emailController.text.trim(),
       );
-    } on FirebaseAuthException catch (e) {
+    } on AuthException catch (e) {
       if (!mounted) return;
-      _showMessage(AuthException.fromCode(e.code).message);
+      _showMessage(e.message);
       return;
     } finally {
       if (mounted) setState(() => _loading = false);
