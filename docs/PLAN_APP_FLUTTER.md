@@ -261,15 +261,15 @@ Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta es
 - [x] Añadir `provider`. Mover `Firebase.initializeApp` de `splash_screen.dart` a `main()` y envolver la app en `ChangeNotifierProvider` (pasará a `MultiProvider` cuando haya un segundo provider, en la Fase 4).
 - [x] `repositories/auth_repository.dart` (abstracta) y `repositories/firebase_auth_repository.dart`: envolver `FirebaseAuth` (login, logout, enlace de contraseña, token). Las pantallas dejan de importar `firebase_auth`.
 - [x] `providers/session_provider.dart` con un estado claro: `loading`, `signedOut`, `pendingInvite`, `active` (con `PortalProfile`), `blocked`, `error`.
-- [ ] Lógica al arrancar y tras el login: si hay usuario verificado → `getProfile` →
+- [x] Lógica al arrancar y tras el login: si hay usuario verificado → `getProfile` →
   - correcto → Home;
   - `ACCOUNT_PENDING` → pantalla de código de invitación;
   - `ACCOUNT_DISABLED` / `FORBIDDEN` → pantalla de cuenta bloqueada con botón de cerrar sesión;
   - sin red → pantalla de error con "Reintentar".
-- [ ] Sustituir los `Navigator.pushReplacement` de splash, login y logout por un widget raíz que elija pantalla según el estado de la sesión.
+- [x] Sustituir los `Navigator.pushReplacement` de splash, login y logout por un widget raíz que elija pantalla según el estado de la sesión.
 - [ ] `screens/invite_code_screen.dart`: campo del código, llamada a `registerClient`, mensajes para `FORBIDDEN` (código inválido, caducado o usado) y `RATE_LIMITED`. Reutiliza `AuthLayout`, `AuthField` y `AuthSubmitButton`.
 - [ ] Correo sin verificar: hoy el login cierra la sesión y muestra un aviso. Añadir "Reenviar correo de verificación" **(opcional)**.
-- [ ] `splash_screen.dart`: quitar la espera fija de 2 s y el `setState` posterior a la navegación.
+- [x] `splash_screen.dart`: quitar la espera fija de 2 s y el `setState` posterior a la navegación.
 - [ ] `PortalAppBar` y `ClientProfileScreen` leen el usuario del provider, no de `FirebaseAuth.instance`. Al tocar el avatar se va a la pestaña Perfil.
 - [ ] Probar el flujo completo con `portalCreateTestInvitation()` (ver §10 del contrato).
 
