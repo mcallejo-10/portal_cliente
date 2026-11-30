@@ -280,7 +280,7 @@ Hoy el login lleva directo a `HomeScreen` sin preguntar a la API si la cuenta es
 
 La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
-- [ ] Añadir `intl` y `flutter_localizations`; configurar `locale` español en `MaterialApp`. Crear `utils/formatters.dart` (importes `1.452,00 €`, fechas `24 mar 2026`).
+- [x] Añadir `intl` y `flutter_localizations`; configurar `locale` español en `MaterialApp`. Crear `utils/formatters.dart` (importes `1.452,00 €`, fechas `24 mar 2026`).
 - [ ] Tarjeta de empresa: avatar con iniciales, `client.name`, `client.nif`, `client.address`.
 - [ ] `widgets/status_badge.dart`: insignia reutilizable (texto + color). Usarla para `client.status`.
 - [ ] Tarjeta "Tu gestor" con `managerEmail` y botón que abre el correo (`url_launcher`).
