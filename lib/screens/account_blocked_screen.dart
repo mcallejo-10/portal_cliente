@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/widgets/auth_layout.dart';
