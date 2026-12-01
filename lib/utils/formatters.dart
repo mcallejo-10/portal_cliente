@@ -12,3 +12,16 @@ String formatMoney(double amount) {
   final format = NumberFormat.currency(locale: 'es', symbol: '€');
   return format.format(amount);
 }
+
+String formatName(String name) {
+  if (name.isEmpty) return '—';
+  name = name
+      .toLowerCase()
+      .split(' ')
+      .map((word) {
+        if (word.isEmpty) return '';
+        return word[0].toUpperCase() + word.substring(1);
+      })
+      .join(' ');
+  return name;
+}
