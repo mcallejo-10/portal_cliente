@@ -141,7 +141,25 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
             AppStyles.mediumSeparator,
             _ProfileSection(
               title: 'Tu cuenta',
-              child: Text(profile.email), // pasos 5 y 6
+              child: Column(
+                children: [
+                  _InfoTile(
+                    icon: Icons.mail_outline,
+                    label: 'Correo electrónico',
+                    value: profile.email,
+                  ),
+                  _InfoTile(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Cliente desde',
+                    value: formatDate(profile.memberSince),
+                  ),
+                  _InfoTile(
+                    icon: Icons.schedule,
+                    label: 'Último acceso',
+                    value: formatDate(profile.lastLoginAt),
+                  ),
+                ],
+              ),
             ),
             AppStyles.bigSeparator,
             SizedBox(
@@ -191,6 +209,32 @@ class _ProfileSection extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Fila de dato con icono, etiqueta pequeña arriba y valor debajo.
+class _InfoTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      // Sin el padding lateral por defecto (16), para alinear con el título
+      // de la tarjeta, que ya tiene el padding de la Card.
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon, color: AppStyles.iconSecondary),
+      title: Text(label, style: AppStyles.bodySmall),
+      subtitle: Text(value, style: AppStyles.bodyStyle),
     );
   }
 }
