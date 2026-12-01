@@ -6,6 +6,7 @@ import 'package:portal_cliente/widgets/portal_app_bar.dart';
 import 'package:portal_cliente/widgets/status_badge.dart';
 import 'package:portal_cliente/widgets/user_avatar.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/session_provider.dart';
 import '../services/auth_exception.dart';
@@ -96,6 +97,20 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
     }
   }
 
+  /// Abre la app de correo con un mensaje nuevo para el gestor.
+  Future<void> _writeToManager(String email) async {
+    // Uri(...) codifica los espacios y caracteres raros del asunto.
+    final uri = Uri(
+      scheme: 'mailto',
+      path: email,
+      queryParameters: {'subject': 'Consulta desde el Portal Cliente'},
+    );
+    final opened = await launchUrl(uri);
+    if (!opened && mounted) {
+      _showMessage('No se ha podido abrir el correo. Escribe a $email');
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -180,11 +195,24 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
             ),
             AppStyles.mediumSeparator,
-            _ProfileSection(
-              title: 'Tu gestor',
-              child: Text(profile.managerEmail), // paso 7
-            ),
-            AppStyles.mediumSeparator,
+            // Sin correo del gestor no hay a quién escribir: no se muestra.
+            if (profile.managerEmail.isNotEmpty) ...[
+              _ProfileSection(
+                title: 'Tu gestor',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.mail_outline,
+                    color: AppStyles.iconSecondary,
+                  ),
+                  title: const Text('Escríbele a tu gestor'),
+                  subtitle: Text(profile.managerEmail),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _writeToManager(profile.managerEmail),
+                ),
+              ),
+              AppStyles.mediumSeparator,
+            ],
             _ProfileSection(
               title: 'Tu cuenta',
               child: Column(
