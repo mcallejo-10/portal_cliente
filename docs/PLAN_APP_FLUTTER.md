@@ -285,7 +285,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] `widgets/status_badge.dart`: insignia reutilizable (texto + color). Usarla para `client.status`.
 - [ ] Tarjeta "Tu gestor" con `managerEmail` y botón que abre el correo (`url_launcher`).
 - [ ] Fila "Cambiar contraseña": envía el enlace con el método que ya existe y muestra confirmación.
-- [ ] Datos de cuenta: correo, miembro desde, último acceso.
+- [x] Datos de cuenta: correo, miembro desde, último acceso.
 - [x] Mantener el botón de cerrar sesión; convertir la pantalla en desplazable.
 - [ ] Versión de la app en el pie **(opcional)**.
 
