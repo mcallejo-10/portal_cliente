@@ -30,6 +30,7 @@ class AppStyles {
   static const Color warningColor = Color(0xFFF59E0B);
   static const Color errorColor = Color(0xFF93000A);
   static const Color infoColor = Color(0xFF3B82F6);
+  static const Color unknownColor = textLight;
 
   /// Dividers & Borders
   static const Color dividerColor = Color(0xFFE5E7EB);

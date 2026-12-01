@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:portal_cliente/models/user_model.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
+import 'package:portal_cliente/widgets/status_badge.dart';
 import 'package:portal_cliente/widgets/user_avatar.dart';
 import 'package:provider/provider.dart';
 
@@ -89,6 +91,11 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                               'NIF: ${profile.client.nif}',
                               style: AppStyles.subheadingBlue,
                             ),
+                            AppStyles.tinySeparator,
+                            StatusBadge(
+                              label: profile.client.status.label,
+                              color: profile.client.status.color,
+                            ),
                           ],
                         ),
                       ),
@@ -106,9 +113,18 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                         ),
                         const SizedBox(width: AppStyles.spacing8),
                         Expanded(
-                          child: Text(
-                            profile.client.address,
-                            style: AppStyles.bodyStyle,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Domicilio fiscal',
+                                style: AppStyles.bodySmall,
+                              ),
+                              Text(
+                                profile.client.address,
+                                style: AppStyles.bodyStyle,
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -177,4 +193,22 @@ class _ProfileSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Texto y color de la insignia según el estado del cliente en la gestoría
+/// (CLIENTS_REGISTRY.STATUS). La API solo deja entrar a ACTIVO y SEMIACTIVO;
+/// el resto se cubre para que el switch sea exhaustivo.
+extension ClientStatusUi on ClientStatus {
+  String get label => switch (this) {
+    ClientStatus.activo => 'Cliente activo',
+    ClientStatus.semiactivo => 'Servicio puntual',
+    ClientStatus.inactivo => 'Cliente inactivo',
+    ClientStatus.unknown => 'Estado desconocido',
+  };
+
+  Color get color => switch (this) {
+    ClientStatus.activo => AppStyles.successColor,
+    ClientStatus.semiactivo => AppStyles.warningColor,
+    ClientStatus.inactivo || ClientStatus.unknown => AppStyles.unknownColor,
+  };
 }
