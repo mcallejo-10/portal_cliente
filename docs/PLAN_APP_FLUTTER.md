@@ -282,7 +282,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 - [x] Añadir `intl` y `flutter_localizations`; configurar `locale` español en `MaterialApp`. Crear `utils/formatters.dart` (importes `1.452,00 €`, fechas `24 mar 2026`).
 - [x] Tarjeta de empresa: avatar con iniciales, `client.name`, `client.nif`, `client.address`.
-- [ ] `widgets/status_badge.dart`: insignia reutilizable (texto + color). Usarla para `client.status`.
+- [x] `widgets/status_badge.dart`: insignia reutilizable (texto + color). Usarla para `client.status`.
 - [ ] Tarjeta "Tu gestor" con `managerEmail` y botón que abre el correo (`url_launcher`).
 - [ ] Fila "Cambiar contraseña": envía el enlace con el método que ya existe y muestra confirmación.
 - [ ] Datos de cuenta: correo, miembro desde, último acceso.
