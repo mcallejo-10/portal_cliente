@@ -19,6 +19,7 @@ class ClientProfileScreen extends StatefulWidget {
 
 class ClientProfileScreenState extends State<ClientProfileScreen> {
   bool _signingOut = false;
+  bool _sendingReset = false;
 
   Future<void> logOut() async {
     final confirm = await showDialog<bool>(
@@ -38,11 +39,10 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
         ],
       ),
     );
-    if (confirm != true) return;
+    if (confirm != true || !mounted) return;
 
     setState(() => _signingOut = true);
     try {
-      if (!mounted) return;
       await context.read<SessionProvider>().signOut();
     } on AuthException {
       if (!mounted) return;
@@ -53,6 +53,52 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
         ),
       );
     }
+  }
+
+  /// Envía el enlace de Firebase para elegir una contraseña nueva (el mismo
+  /// que en "Activar cuenta"). La sesión actual sigue abierta.
+  Future<void> _changePassword(String email) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cambiar contraseña'),
+        content: Text(
+          'Te enviaremos un enlace a $email para que elijas una contraseña nueva.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Enviar enlace'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() => _sendingReset = true);
+    try {
+      await context.read<SessionProvider>().sendPasswordReset(email);
+      if (!mounted) return;
+      _showMessage(
+        'Te hemos enviado un enlace a tu correo. '
+        'Revisa también la carpeta de spam.',
+      );
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message);
+    } finally {
+      // La pantalla sigue visible: hay que desbloquear la fila siempre.
+      if (mounted) setState(() => _sendingReset = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -157,6 +203,25 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                     icon: Icons.schedule,
                     label: 'Último acceso',
                     value: formatDate(profile.lastLoginAt),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.lock_outline),
+                    title: const Text('Cambiar contraseña'),
+                    subtitle: const Text(
+                      'Te enviaremos un enlace por correo electrónico',
+                    ),
+                    trailing: _sendingReset
+                        ? const SizedBox(
+                            width: AppStyles.buttonIconSize,
+                            height: AppStyles.buttonIconSize,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right),
+                    onTap: _sendingReset
+                        ? null
+                        : () => _changePassword(profile.email),
+                    contentPadding: EdgeInsets.zero,
                   ),
                 ],
               ),
