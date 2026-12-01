@@ -104,6 +104,14 @@ class AppStyles {
     color: textTertiary,
   );
 
+  static const TextStyle subheadingBlue = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    color: primaryColor,
+  );
+
   static const TextStyle bodyStyle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
@@ -354,6 +362,7 @@ class AppStyles {
   // ==================== AVATAR ====================
 
   static const double avatarSize = 36;
+  static const double avatarBigSize = 72;
   static const Color avatarBackground = primaryColor;
 
   /// Initials shown in the avatar when the user has no photo

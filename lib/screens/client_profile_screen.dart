@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
+import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
+import 'package:portal_cliente/widgets/user_avatar.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/session_provider.dart';
@@ -54,6 +56,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<SessionProvider>().profile;
+
     if (profile == null) return const SizedBox.shrink();
 
     return Scaffold(
@@ -64,8 +67,55 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _ProfileSection(
-              title: 'Empresa',
-              child: Text(profile.client.name), // se rellena en el paso 3
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      UserAvatar(
+                        name: profile.client.name,
+                        size: AppStyles.avatarBigSize,
+                      ),
+                      const SizedBox(width: AppStyles.spacing16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              formatName(profile.client.name),
+                              style: AppStyles.subheadingStyle,
+                            ),
+                            Text(
+                              'NIF: ${profile.client.nif}',
+                              style: AppStyles.subheadingBlue,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (profile.client.address.isNotEmpty) ...[
+                    AppStyles.mediumSeparator,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: AppStyles.inputIconSize,
+                          color: AppStyles.iconSecondary,
+                        ),
+                        const SizedBox(width: AppStyles.spacing8),
+                        Expanded(
+                          child: Text(
+                            profile.client.address,
+                            style: AppStyles.bodyStyle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
             AppStyles.mediumSeparator,
             _ProfileSection(
@@ -101,10 +151,10 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
 }
 
 class _ProfileSection extends StatelessWidget {
-  final String title;
+  final String? title;
   final Widget child;
 
-  const _ProfileSection({required this.title, required this.child});
+  const _ProfileSection({this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -117,8 +167,10 @@ class _ProfileSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: AppStyles.subtitleStyle),
-            AppStyles.smallSeparator,
+            if (title != null) ...[
+              Text(title!, style: AppStyles.subtitleStyle),
+              AppStyles.smallSeparator,
+            ],
             child,
           ],
         ),
