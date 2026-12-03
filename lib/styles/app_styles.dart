@@ -319,6 +319,10 @@ class AppStyles {
   /// Icon Size
   static const double iconSize = 28;
 
+  /// Círculo azul claro que envuelve el icono de las filas de perfil.
+  static const double iconCircleSize = 40;
+  static const double iconInCircleSize = 20;
+
   /// Icono grande de estado (p. ej. cuenta bloqueada), dentro de un círculo.
   static const double statusIconSize = 36;
 

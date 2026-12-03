@@ -201,10 +201,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                 title: 'Tu gestor',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.mail_outline,
-                    color: AppStyles.iconSecondary,
-                  ),
+                  leading: const _IconCircle(Icons.mail_outline),
                   title: const Text('Escríbele a tu gestor'),
                   subtitle: Text(profile.managerEmail),
                   trailing: const Icon(Icons.chevron_right),
@@ -213,15 +210,38 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
               AppStyles.mediumSeparator,
             ],
-            _ProfileSection(
-              title: 'Tu cuenta',
-              child: Column(
+            _SectionCard(
+              child: ExpansionTile(
+                // Sin las líneas que ExpansionTile dibuja al abrirse.
+                shape: const Border(),
+                collapsedShape: const Border(),
+                tilePadding: AppStyles.cardContentPadding,
+                childrenPadding: const EdgeInsets.fromLTRB(
+                  AppStyles.spacing20,
+                  0,
+                  AppStyles.spacing20,
+                  AppStyles.spacing12,
+                ),
+                leading: const _IconCircle(Icons.person_outline),
+                title: const Text('Tu cuenta', style: AppStyles.subtitleStyle),
+                subtitle: Text(profile.email, style: AppStyles.bodySmall),
                 children: [
                   _InfoTile(
                     icon: Icons.mail_outline,
                     label: 'Correo electrónico',
                     value: profile.email,
                   ),
+                  _InfoTile(
+                    icon: Icons.badge_outlined,
+                    label: 'NIF',
+                    value: profile.client.nif,
+                  ),
+                  if (profile.client.address.isNotEmpty)
+                    _InfoTile(
+                      icon: Icons.location_on_outlined,
+                      label: 'Domicilio fiscal',
+                      value: profile.client.address,
+                    ),
                   _InfoTile(
                     icon: Icons.calendar_today_outlined,
                     label: 'Cliente desde',
@@ -232,26 +252,31 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                     label: 'Último acceso',
                     value: formatDate(profile.lastLoginAt),
                   ),
-                  const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.lock_outline),
-                    title: const Text('Cambiar contraseña'),
-                    subtitle: const Text(
-                      'Te enviaremos un enlace por correo electrónico',
-                    ),
-                    trailing: _sendingReset
-                        ? const SizedBox(
-                            width: AppStyles.buttonIconSize,
-                            height: AppStyles.buttonIconSize,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.chevron_right),
-                    onTap: _sendingReset
-                        ? null
-                        : () => _changePassword(profile.email),
-                    contentPadding: EdgeInsets.zero,
-                  ),
                 ],
+              ),
+            ),
+            AppStyles.mediumSeparator,
+            _SectionCard(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppStyles.spacing20,
+                  vertical: AppStyles.spacing8,
+                ),
+                leading: const _IconCircle(Icons.lock_outline),
+                title: const Text('Cambiar contraseña'),
+                subtitle: const Text(
+                  'Te enviaremos un enlace por correo electrónico',
+                ),
+                trailing: _sendingReset
+                    ? const SizedBox(
+                        width: AppStyles.buttonIconSize,
+                        height: AppStyles.buttonIconSize,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chevron_right),
+                onTap: _sendingReset
+                    ? null
+                    : () => _changePassword(profile.email),
               ),
             ),
             AppStyles.bigSeparator,
@@ -277,6 +302,25 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
   }
 }
 
+/// Tarjeta blanca de la pantalla de perfil (forma, sombra y sin margen).
+class _SectionCard extends StatelessWidget {
+  final Widget child;
+
+  const _SectionCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      shape: AppStyles.cardShape,
+      elevation: AppStyles.cardElevation,
+      margin: EdgeInsets.zero,
+      // Recorta el efecto de pulsación del ExpansionTile en las esquinas.
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
 class _ProfileSection extends StatelessWidget {
   final String? title;
   final Widget child;
@@ -285,10 +329,7 @@ class _ProfileSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: AppStyles.cardShape,
-      elevation: AppStyles.cardElevation,
-      margin: EdgeInsets.zero,
+    return _SectionCard(
       child: Padding(
         padding: AppStyles.cardContentPadding,
         child: Column(
@@ -301,6 +342,30 @@ class _ProfileSection extends StatelessWidget {
             child,
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Icono azul sobre un círculo azul claro, como en las filas del Figma.
+class _IconCircle extends StatelessWidget {
+  final IconData icon;
+
+  const _IconCircle(this.icon);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: AppStyles.iconCircleSize,
+      height: AppStyles.iconCircleSize,
+      decoration: const BoxDecoration(
+        color: AppStyles.iconBackground,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        icon,
+        size: AppStyles.iconInCircleSize,
+        color: AppStyles.iconActive,
       ),
     );
   }
@@ -324,8 +389,7 @@ class _InfoTile extends StatelessWidget {
       // Sin el padding lateral por defecto (16), para alinear con el título
       // de la tarjeta, que ya tiene el padding de la Card.
       contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: Icon(icon, color: AppStyles.iconSecondary),
+      leading: _IconCircle(icon),
       title: Text(label, style: AppStyles.bodySmall),
       subtitle: Text(value, style: AppStyles.bodyStyle),
     );
