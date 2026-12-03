@@ -1,0 +1,122 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_cliente/models/invoice_model.dart';
+import 'package:portal_cliente/repositories/api_invoice_repository.dart';
+
+import 'test_helpers.dart';
+
+// JSON de ejemplo tomado de docs/API_CONTRACT.md (§5.1).
+const _pageJson = {
+  'items': [
+    {
+      'id': 'a1',
+      'type': 'RECIBIDA',
+      'issueDate': '2026-01-15',
+      'number': 'F-2026-001',
+      'counterparty': {'name': 'Proveedor SL', 'nif': 'B12345678'},
+      'base': 100.0,
+      'vat': 21.0,
+      'irpf': 0.0,
+      'total': 121.0,
+      'currency': 'EUR',
+      'status': 'REVISADO',
+      'hasPdf': true,
+    },
+    {
+      'id': 'a2',
+      'type': 'EMITIDA',
+      'issueDate': '2026-01-20',
+      'number': 'F-2026-002',
+      'counterparty': {'name': 'Cliente SA', 'nif': 'A87654321'},
+      'base': 200.0,
+      'vat': 42.0,
+      'irpf': 0.0,
+      'total': 242.0,
+      'currency': 'EUR',
+      'status': 'REVISION_NEEDED',
+      'hasPdf': false,
+    },
+  ],
+  'page': 1,
+  'pageSize': 20,
+  'total': 18,
+};
+
+void main() {
+  group('ApiInvoiceRepository', () {
+    test('getInvoices pide la acción y mapea la página', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({'ok': true, 'data': _pageJson});
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      final page = await repository.getInvoices();
+
+      expect(sent['action'], 'getInvoices');
+      expect(page.items, hasLength(2));
+      expect(page.total, 18);
+      expect(page.items[0].id, 'a1');
+      expect(page.items[0].type, InvoiceType.recibida);
+      expect(page.items[0].status, InvoiceStatus.revisado);
+      expect(page.items[0].counterparty.nif, 'B12345678');
+      expect(page.items[1].type, InvoiceType.emitida);
+      expect(page.items[1].status, InvoiceStatus.revisionNeeded);
+    });
+
+    test('envía tipo, página y tamaño; omite search y fechas vacíos', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({'ok': true, 'data': _pageJson});
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      await repository.getInvoices(
+        tipo: InvoiceFilter.recibidas,
+        page: 2,
+        pageSize: 10,
+      );
+
+      expect(sent['data'], {'tipo': 'RECIBIDAS', 'page': 2, 'pageSize': 10});
+    });
+
+    test('incluye search y fechas cuando se pasan', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({'ok': true, 'data': _pageJson});
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      await repository.getInvoices(
+        search: 'proveedor',
+        dateFrom: '2026-01-01',
+        dateTo: '2026-03-31',
+      );
+
+      expect(sent['data'], {
+        'tipo': 'TODAS',
+        'search': 'proveedor',
+        'page': 1,
+        'pageSize': 20,
+        'dateFrom': '2026-01-01',
+        'dateTo': '2026-03-31',
+      });
+    });
+
+    test('InvoiceFilter.apiValue coincide con el contrato', () {
+      expect(InvoiceFilter.values.map((f) => f.apiValue), [
+        'TODAS',
+        'EMITIDAS',
+        'RECIBIDAS',
+        'TICKETS',
+      ]);
+    });
+  });
+}

@@ -4,6 +4,18 @@ enum InvoiceType { emitida, recibida, ticket, unknown }
 
 enum InvoiceStatus { revisado, revisionNeeded, noFactura, ok, unknown }
 
+/// Filtro de tipo del listado (`tipo` en `getInvoices`). A diferencia de
+/// [InvoiceType], incluye "todas".
+enum InvoiceFilter {
+  todas,
+  emitidas,
+  recibidas,
+  tickets;
+
+  /// Valor que espera la API: `TODAS`, `EMITIDAS`, `RECIBIDAS`, `TICKETS`.
+  String get apiValue => name.toUpperCase();
+}
+
 class Counterparty {
   const Counterparty({required this.name, required this.nif});
 
