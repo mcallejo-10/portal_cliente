@@ -295,7 +295,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 ### Fase 4 — Listado de documentos, A03 (2 a 3 días)
 
 - [x] `InvoiceRepository.getInvoices(...)` (y su implementación `ApiInvoiceRepository`) con `tipo`, `search`, `page`, `pageSize`, y fechas.
-- [ ] `providers/invoices_provider.dart`: lista, filtro actual, texto de búsqueda, página, `total`, y estados de carga inicial, carga de más, error y vacío.
+- [x] `providers/invoices_provider.dart`: lista, filtro actual, texto de búsqueda, página, `total`, y estados de carga inicial, carga de más, error y vacío.
 - [ ] `widgets/invoice_card.dart`: nombre y NIF de la contraparte, fecha, importe total e insignia de estado. Se reutiliza en Inicio.
 - [ ] Textos de estado para el cliente: `revisado` → "Revisada"; `ok` → "Procesada, pendiente de revisión"; `revisionNeeded` → "En revisión"; `noFactura` → "No es factura". Confirmar los textos con la gestoría.
 - [ ] Chips de filtro (Todas, Emitidas, Recibidas, Tickets). Al cambiar, se reinicia la paginación.
