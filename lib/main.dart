@@ -9,7 +9,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/config/api_config.dart';
 import 'package:portal_cliente/firebase_options.dart';
+import 'package:portal_cliente/providers/invoices_provider.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
+import 'package:portal_cliente/repositories/api_invoice_repository.dart';
 import 'package:portal_cliente/repositories/api_profile_repository.dart';
 import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
 import 'package:portal_cliente/screens/auth_gate.dart';
@@ -38,13 +40,21 @@ void main() async {
     getToken: (refresh) => authRepository.getIdToken(forceRefresh: refresh),
   );
   final profileRepository = ApiProfileRepository(apiClient);
+  final invoiceRepository = ApiInvoiceRepository(apiClient);
 
   await initializeDateFormatting('es');
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) =>
-          SessionProvider(authRepository, profileRepository)..start(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) =>
+              SessionProvider(authRepository, profileRepository)..start(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => InvoicesProvider(invoiceRepository),
+        ),
+      ],
       child: const MainApp(),
     ),
   );
