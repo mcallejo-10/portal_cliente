@@ -296,7 +296,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 - [x] `InvoiceRepository.getInvoices(...)` (y su implementación `ApiInvoiceRepository`) con `tipo`, `search`, `page`, `pageSize`, y fechas.
 - [x] `providers/invoices_provider.dart`: lista, filtro actual, texto de búsqueda, página, `total`, y estados de carga inicial, carga de más, error y vacío.
-- [ ] `widgets/invoice_card.dart`: nombre y NIF de la contraparte, fecha, importe total e insignia de estado. Se reutiliza en Inicio.
+- [x] `widgets/invoice_card.dart`: nombre y NIF de la contraparte, fecha, importe total e insignia de estado. Se reutiliza en Inicio.
 - [x] Textos de estado para el cliente: `revisado` → "Revisada"; `ok` → "Procesada, pendiente de revisión"; `revisionNeeded` → "En revisión"; `noFactura` → "No es factura". Confirmar los textos con la gestoría.
 - [ ] Chips de filtro (Todas, Emitidas, Recibidas, Tickets). Al cambiar, se reinicia la paginación.
 - [ ] Buscador con espera de 400 ms antes de llamar (`Timer`), para no gastar el límite de 120 peticiones por minuto.
