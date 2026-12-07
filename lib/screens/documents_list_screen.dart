@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
+import 'package:portal_cliente/utils/invoice_ui.dart';
 import 'package:portal_cliente/widgets/invoice_card.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
 import 'package:portal_cliente/widgets/state_views.dart';
@@ -56,17 +58,35 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
         title: 'Documentos',
         onAvatarPressed: widget.onAvatarPressed,
       ),
-      body: switch (provider.state) {
-        InvoicesState.loading => const LoadingView(),
-        InvoicesState.error => ErrorView(
-          message: provider.errorMessage ?? 'Ha ocurrido un error',
-          onRetry: provider.load,
-        ),
-        InvoicesState.loaded =>
-          provider.items.isEmpty
-              ? const EmptyView(title: 'No hay documentos')
-              : _buildList(provider),
-      },
+      // Los chips van fuera del switch: tienen que seguir visibles cuando la
+      // lista está vacía, cargando o en error. Si no, al filtrar sin
+      // resultados no habría forma de volver a "Todas".
+      body: Column(
+        children: [
+          _FilterChips(
+            selected: provider.filter,
+            onSelected: provider.setFilter,
+          ),
+          Expanded(
+            child: switch (provider.state) {
+              InvoicesState.loading => const LoadingView(),
+              InvoicesState.error => ErrorView(
+                message: provider.errorMessage ?? 'Ha ocurrido un error',
+                onRetry: provider.load,
+              ),
+              InvoicesState.loaded =>
+                provider.items.isEmpty
+                    ? EmptyView(
+                        title: 'No hay documentos',
+                        subtitle: provider.filter == InvoiceFilter.todas
+                            ? null
+                            : 'Prueba con otro filtro',
+                      )
+                    : _buildList(provider),
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -108,6 +128,52 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
             child: InvoiceCard(invoice: items[itemIndex]),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Fila de chips para filtrar por tipo de factura. Se desplaza en horizontal
+/// si no caben (pantalla estrecha o letra grande).
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({required this.selected, required this.onSelected});
+
+  final InvoiceFilter selected;
+  final ValueChanged<InvoiceFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppStyles.spacing16,
+        vertical: AppStyles.spacing12,
+      ),
+      child: Row(
+        children: [
+          for (final filter in InvoiceFilter.values) ...[
+            ChoiceChip(
+              label: Text(filter.label),
+              selected: filter == selected,
+              onSelected: (_) => onSelected(filter),
+              showCheckmark: false,
+              selectedColor: AppStyles.primaryColor,
+              backgroundColor: AppStyles.surfaceWhite,
+              labelStyle: AppStyles.labelStyle.copyWith(
+                color: filter == selected
+                    ? AppStyles.surfaceWhite
+                    : AppStyles.textSecondary,
+              ),
+              side: BorderSide(
+                color: filter == selected
+                    ? AppStyles.primaryColor
+                    : AppStyles.borderColor,
+              ),
+            ),
+            if (filter != InvoiceFilter.values.last)
+              const SizedBox(width: AppStyles.spacing8),
+          ],
+        ],
       ),
     );
   }

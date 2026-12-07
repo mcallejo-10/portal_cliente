@@ -43,3 +43,13 @@ extension InvoiceTypeUi on InvoiceType {
     InvoiceType.unknown => AppStyles.unknownColor,
   };
 }
+
+/// Texto de cada chip de filtro del listado.
+extension InvoiceFilterUi on InvoiceFilter {
+  String get label => switch (this) {
+    InvoiceFilter.todas => 'Todas',
+    InvoiceFilter.emitidas => 'Emitidas',
+    InvoiceFilter.recibidas => 'Recibidas',
+    InvoiceFilter.tickets => 'Tickets',
+  };
+}
