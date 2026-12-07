@@ -298,7 +298,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] `providers/invoices_provider.dart`: lista, filtro actual, texto de búsqueda, página, `total`, y estados de carga inicial, carga de más, error y vacío.
 - [x] `widgets/invoice_card.dart`: nombre y NIF de la contraparte, fecha, importe total e insignia de estado. Se reutiliza en Inicio.
 - [x] Textos de estado para el cliente: `revisado` → "Revisada"; `ok` → "Procesada, pendiente de revisión"; `revisionNeeded` → "En revisión"; `noFactura` → "No es factura". Confirmar los textos con la gestoría.
-- [ ] Chips de filtro (Todas, Emitidas, Recibidas, Tickets). Al cambiar, se reinicia la paginación.
+- [x] Chips de filtro (Todas, Emitidas, Recibidas, Tickets). Al cambiar, se reinicia la paginación.
 - [ ] Buscador con espera de 400 ms antes de llamar (`Timer`), para no gastar el límite de 120 peticiones por minuto.
 - [x] Scroll infinito: `ListView.builder` + `ScrollController`; pedir la página siguiente cerca del final mientras `items.length < total`.
 - [x] `RefreshIndicator` para recargar tirando hacia abajo.
