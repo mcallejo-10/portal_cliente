@@ -306,7 +306,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] Contador "18 documentos" con `total`.
 - [ ] Filtro por fechas con `showDateRangePicker` **(opcional)**.
 - [ ] Botón flotante + (se conecta en la Fase 6).
-- [ ] Al tocar una tarjeta, navegar al detalle pasando el `id`.
+- [x] Al tocar una tarjeta, navegar al detalle pasando el `id`.
 - [ ] Test de widget de `InvoiceCard`.
 
 **Aprendizaje Flutter:** `ListView.builder` y por qué es perezoso; `ScrollController` y `dispose`; paginación; `RefreshIndicator`; debounce con `Timer`; `ChoiceChip`; estados de carga, error y vacío; `IndexedStack` y por qué las pestañas conservan su estado; tests de widget.
