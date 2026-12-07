@@ -19,3 +19,27 @@ extension InvoiceStatusUi on InvoiceStatus {
     InvoiceStatus.unknown => AppStyles.unknownColor,
   };
 }
+
+/// Texto, icono y color del tipo de factura (emitida, recibida, ticket).
+extension InvoiceTypeUi on InvoiceType {
+  String get label => switch (this) {
+    InvoiceType.emitida => 'Emitida',
+    InvoiceType.recibida => 'Recibida',
+    InvoiceType.ticket => 'Ticket',
+    InvoiceType.unknown => 'Factura',
+  };
+
+  IconData get icon => switch (this) {
+    InvoiceType.emitida => Icons.call_made,
+    InvoiceType.recibida => Icons.call_received,
+    InvoiceType.ticket => Icons.receipt_long_outlined,
+    InvoiceType.unknown => Icons.description_outlined,
+  };
+
+  Color get color => switch (this) {
+    InvoiceType.emitida => AppStyles.successColor,
+    InvoiceType.recibida => AppStyles.primaryColor,
+    InvoiceType.ticket => AppStyles.infoColor,
+    InvoiceType.unknown => AppStyles.unknownColor,
+  };
+}

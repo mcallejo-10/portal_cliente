@@ -7,9 +7,11 @@ String formatDate(String isoDate) {
   return DateFormat('d MMM y', 'es').format(date.toLocal());
 }
 
-/// 1452.0 → "1.452,00 €"
-String formatMoney(double amount) {
-  final format = NumberFormat.currency(locale: 'es', symbol: '€');
+/// 1452.0 → "1.452,00 €". Con otra divisa se muestra su código:
+/// (121.0, 'USD') → "121,00 USD".
+String formatMoney(double amount, {String currency = 'EUR'}) {
+  final symbol = currency == 'EUR' ? '€' : currency;
+  final format = NumberFormat.currency(locale: 'es', symbol: symbol);
   return format.format(amount);
 }
 
