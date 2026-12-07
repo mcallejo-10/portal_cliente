@@ -300,10 +300,10 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] Textos de estado para el cliente: `revisado` → "Revisada"; `ok` → "Procesada, pendiente de revisión"; `revisionNeeded` → "En revisión"; `noFactura` → "No es factura". Confirmar los textos con la gestoría.
 - [ ] Chips de filtro (Todas, Emitidas, Recibidas, Tickets). Al cambiar, se reinicia la paginación.
 - [ ] Buscador con espera de 400 ms antes de llamar (`Timer`), para no gastar el límite de 120 peticiones por minuto.
-- [ ] Scroll infinito: `ListView.builder` + `ScrollController`; pedir la página siguiente cerca del final mientras `items.length < total`.
-- [ ] `RefreshIndicator` para recargar tirando hacia abajo.
+- [x] Scroll infinito: `ListView.builder` + `ScrollController`; pedir la página siguiente cerca del final mientras `items.length < total`.
+- [x] `RefreshIndicator` para recargar tirando hacia abajo.
 - [x] `widgets/state_views.dart`: vistas de carga, error con "Reintentar" y lista vacía. Se usan en todas las pantallas.
-- [ ] Contador "18 documentos" con `total`.
+- [x] Contador "18 documentos" con `total`.
 - [ ] Filtro por fechas con `showDateRangePicker` **(opcional)**.
 - [ ] Botón flotante + (se conecta en la Fase 6).
 - [ ] Al tocar una tarjeta, navegar al detalle pasando el `id`.
