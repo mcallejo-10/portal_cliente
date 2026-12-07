@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
@@ -23,12 +25,21 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
   /// página siguiente.
   static const double _loadMoreThreshold = 200;
 
+  /// Espera tras la última tecla antes de buscar. Sin ella, cada letra lanzaría
+  /// una petición y se gastaría el límite de 120 por minuto de la API.
+  static const Duration _searchDebounce = Duration(milliseconds: 400);
+
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    // El provider vive toda la app: si ya tenía una búsqueda, el campo la
+    // muestra en vez de aparecer vacío.
+    _searchController.text = context.read<InvoicesProvider>().search;
     // load() llama a notifyListeners(), y eso no se puede hacer mientras se
     // construye el árbol: se espera al primer frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -38,6 +49,8 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -49,6 +62,29 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     }
   }
 
+  void _onSearchChanged(String text) {
+    // Cada tecla descarta el aviso anterior y arranca uno nuevo: la búsqueda
+    // solo sale cuando se deja de escribir.
+    _debounce?.cancel();
+    _debounce = Timer(_searchDebounce, () {
+      if (mounted) context.read<InvoicesProvider>().setSearch(text);
+    });
+    // Redibuja para mostrar u ocultar el botón de borrar.
+    setState(() {});
+  }
+
+  /// Buscar ya, sin esperar al debounce (tecla "buscar" o botón de borrar).
+  void _searchNow(String text) {
+    _debounce?.cancel();
+    context.read<InvoicesProvider>().setSearch(text);
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchNow('');
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<InvoicesProvider>();
@@ -58,11 +94,38 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
         title: 'Documentos',
         onAvatarPressed: widget.onAvatarPressed,
       ),
-      // Los chips van fuera del switch: tienen que seguir visibles cuando la
-      // lista está vacía, cargando o en error. Si no, al filtrar sin
-      // resultados no habría forma de volver a "Todas".
+      // El buscador y los chips van fuera del switch: tienen que seguir
+      // visibles cuando la lista está vacía, cargando o en error (si no, al
+      // filtrar sin resultados no habría forma de volver a "Todas"), y el
+      // campo no puede reconstruirse al cargar o perdería el foco y el teclado.
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppStyles.spacing16,
+              AppStyles.spacing12,
+              AppStyles.spacing16,
+              0,
+            ),
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              style: AppStyles.inputTextStyle,
+              onChanged: _onSearchChanged,
+              onSubmitted: _searchNow,
+              decoration: AppStyles.inputDecoration(
+                hintText: 'Buscar por cliente, proveedor, NIF...',
+                prefixIcon: Icons.search,
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: 'Borrar búsqueda',
+                        onPressed: _clearSearch,
+                      ),
+              ),
+            ),
+          ),
           _FilterChips(
             selected: provider.filter,
             onSelected: provider.setFilter,
@@ -78,9 +141,11 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
                 provider.items.isEmpty
                     ? EmptyView(
                         title: 'No hay documentos',
-                        subtitle: provider.filter == InvoiceFilter.todas
+                        subtitle:
+                            provider.filter == InvoiceFilter.todas &&
+                                provider.search.isEmpty
                             ? null
-                            : 'Prueba con otro filtro',
+                            : 'Prueba con otro filtro o búsqueda',
                       )
                     : _buildList(provider),
             },
