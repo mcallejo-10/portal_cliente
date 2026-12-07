@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
+import 'package:portal_cliente/screens/invoice_detail_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/invoice_ui.dart';
 import 'package:portal_cliente/widgets/invoice_card.dart';
@@ -83,6 +84,13 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     _searchController.clear();
     _searchNow('');
     setState(() {});
+  }
+
+  /// La tarjeta no sabe navegar: la pantalla decide qué hace el toque.
+  void _openDetail(InvoiceSummary invoice) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => InvoiceDetailScreen(invoice: invoice)),
+    );
   }
 
   @override
@@ -190,7 +198,10 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
           }
           return Padding(
             padding: const EdgeInsets.only(bottom: AppStyles.spacing12),
-            child: InvoiceCard(invoice: items[itemIndex]),
+            child: InvoiceCard(
+              invoice: items[itemIndex],
+              onTap: () => _openDetail(items[itemIndex]),
+            ),
           );
         },
       ),
