@@ -306,7 +306,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] `widgets/state_views.dart`: vistas de carga, error con "Reintentar" y lista vacía. Se usan en todas las pantallas.
 - [x] Contador "18 documentos" con `total`.
 - [ ] Filtro por fechas con `showDateRangePicker` **(opcional)**.
-- [ ] Botón flotante + (se conecta en la Fase 6).
+- [x] Botón flotante + (se conecta en la Fase 6).
 - [x] Al tocar una tarjeta, navegar al detalle pasando el `id`.
 - [ ] Test de widget de `InvoiceCard`.
 
@@ -332,10 +332,10 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 ### Fase 6 — Subida de facturas (2 a 3 días)
 
-- [ ] Añadir `image_picker` y `file_picker`. Permisos: `NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription` en `ios/Runner/Info.plist` **(iOS queda para después de la entrega, ver §9: la entrega es un APK de Android)**.
-- [ ] Hoja inferior con tres opciones: hacer foto, elegir de la galería, elegir PDF.
-- [ ] Comprimir las fotos al capturarlas (`imageQuality` ~75 y `maxWidth` ~2000).
-- [ ] Validar antes de enviar: tipo (PDF, JPEG, PNG) y tamaño máximo de 10 MB.
+- [x] Añadir `image_picker` y `file_picker` (`file_picker` queda con la subida de PDF, ver §9). Permisos: `NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription` en `ios/Runner/Info.plist` **(iOS queda para después de la entrega, ver §9: la entrega es un APK de Android)**.
+- [x] Hoja inferior con tres opciones: hacer foto, elegir de la galería, elegir PDF (de momento solo las dos primeras; el PDF queda para §9).
+- [x] Comprimir las fotos al capturarlas (`imageQuality` ~75 y `maxWidth` ~2000).
+- [x] Validar antes de enviar: tipo (PDF, JPEG, PNG) y tamaño máximo de 10 MB (de momento JPEG y PNG).
 - [ ] Codificar a Base64 fuera del hilo principal con `compute`, para que la interfaz no se congele.
 - [ ] `InvoiceRepository.uploadInvoice(...)` con timeout más largo (90 s) e indicador de progreso.
 - [ ] Errores con mensaje propio: `DUPLICATE`, `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `CLIENT_FOLDER_NOT_READY`.
