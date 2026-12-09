@@ -1,14 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
 import 'package:portal_cliente/screens/invoice_detail_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/invoice_ui.dart';
+import 'package:portal_cliente/utils/upload_validation.dart';
 import 'package:portal_cliente/widgets/invoice_card.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
 import 'package:portal_cliente/widgets/state_views.dart';
+import 'package:portal_cliente/widgets/upload_source_sheet.dart';
 import 'package:provider/provider.dart';
 
 class DocumentsListScreen extends StatefulWidget {
@@ -32,6 +36,7 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
 
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
   Timer? _debounce;
 
   @override
@@ -91,6 +96,42 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => InvoiceDetailScreen(invoice: invoice)),
     );
+  }
+
+  /// Botón +: elige origen, coge la foto y la valida. De momento solo muestra
+  /// el resultado en un SnackBar; la subida llega en el paso siguiente.
+  Future<void> _pickInvoice() async {
+    final source = await showUploadSourceSheet(context);
+    if (source == null) return; // Hoja cerrada sin elegir.
+
+    final XFile? file;
+    try {
+      // imageQuality y maxWidth reducen la foto de varios MB a unos cientos
+      // de KB: la subida es más rápida y no choca con el límite de 10 MB.
+      file = await _picker.pickImage(
+        source: source == UploadSource.camera
+            ? ImageSource.camera
+            : ImageSource.gallery,
+        imageQuality: 75,
+        maxWidth: 2000,
+      );
+    } on PlatformException {
+      // Por ejemplo, si se deniega el acceso a la cámara.
+      _showMessage('No se ha podido abrir la cámara o la galería');
+      return;
+    }
+    if (file == null) return; // Cámara o galería cancelada.
+
+    final size = await file.length();
+    final error = validateUpload(file.name, size);
+    _showMessage(error ?? '${file.name} · ${size ~/ 1024} KB');
+  }
+
+  void _showMessage(String text) {
+    // Tras los await la pantalla podría haberse cerrado: sin esta comprobación
+    // usaríamos un context que ya no sirve.
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
@@ -159,6 +200,11 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
             },
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _pickInvoice,
+        tooltip: 'Subir factura',
+        child: const Icon(Icons.add),
       ),
     );
   }
