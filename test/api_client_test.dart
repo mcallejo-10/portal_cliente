@@ -90,6 +90,38 @@ void main() {
       },
     );
 
+    test('el timeout se puede ampliar por llamada', () async {
+      // La respuesta tarda 150 ms: con 50 ms vence, con 1 s no.
+      final client = buildClient((request) async {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        return jsonResponse(_okPing());
+      });
+
+      await expectLater(
+        client.post(
+          'ping',
+          auth: false,
+          timeout: const Duration(milliseconds: 50),
+          fromData: _parsePing,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.error.code,
+            'code',
+            ApiErrorCode.timeout,
+          ),
+        ),
+      );
+
+      final ok = await client.post(
+        'ping',
+        auth: false,
+        timeout: const Duration(seconds: 1),
+        fromData: _parsePing,
+      );
+      expect(ok.pong, true);
+    });
+
     test('ok: false lanza ApiException con el código de la API', () async {
       final client = buildClient(
         (request) async => jsonResponse(_error('FORBIDDEN')),

@@ -9,4 +9,16 @@ abstract class InvoiceRepository {
     String? dateFrom,
     String? dateTo,
   });
+
+  /// Sube un archivo ya codificado en Base64 (la codificación se hace fuera del
+  /// hilo principal, en quien llama). Puede lanzar `DUPLICATE`, `FILE_TOO_LARGE`,
+  /// `UNSUPPORTED_MEDIA_TYPE` o `CLIENT_FOLDER_NOT_READY`.
+  Future<UploadResult> uploadInvoice({
+    required String fileName,
+    required String mimeType,
+    required String contentBase64,
+  });
+
+  /// Estado del procesamiento de una subida (para el sondeo).
+  Future<UploadStatusResult> getUploadStatus(String uploadId);
 }

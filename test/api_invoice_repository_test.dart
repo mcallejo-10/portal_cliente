@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/repositories/api_invoice_repository.dart';
+import 'package:portal_cliente/services/api_exception.dart';
 
 import 'test_helpers.dart';
 
@@ -117,6 +119,85 @@ void main() {
         'RECIBIDAS',
         'TICKETS',
       ]);
+    });
+
+    test('uploadInvoice envía archivo y mimeType y devuelve los ids', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({
+            'ok': true,
+            'data': {'uploadId': 'u-1', 'fileId': 'f-1'},
+          });
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      final result = await repository.uploadInvoice(
+        fileName: 'factura.pdf',
+        mimeType: 'application/pdf',
+        contentBase64: 'JVBERi0x',
+      );
+
+      expect(sent['action'], 'uploadInvoice');
+      expect(sent['data'], {
+        'fileName': 'factura.pdf',
+        'mimeType': 'application/pdf',
+        'contentBase64': 'JVBERi0x',
+      });
+      expect(result.uploadId, 'u-1');
+      expect(result.fileId, 'f-1');
+    });
+
+    test('uploadInvoice propaga DUPLICATE como ApiException', () async {
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          return jsonResponse({
+            'ok': false,
+            'error': {'code': 'DUPLICATE', 'message': 'Ya existe'},
+          });
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      expect(
+        repository.uploadInvoice(
+          fileName: 'a.jpg',
+          mimeType: 'image/jpeg',
+          contentBase64: 'x',
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.error.code,
+            'code',
+            ApiErrorCode.duplicate,
+          ),
+        ),
+      );
+    });
+
+    test('getUploadStatus envía el uploadId y mapea el estado', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({
+            'ok': true,
+            'data': {
+              'uploadId': 'u-1',
+              'fileId': 'f-1',
+              'status': 'EN_COLA',
+              'notes': '',
+              'updatedAt': '2026-11-15T10:05:00+01:00',
+            },
+          });
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      final status = await repository.getUploadStatus('u-1');
+
+      expect(sent['action'], 'getUploadStatus');
+      expect(sent['data'], {'uploadId': 'u-1'});
+      expect(status.status, UploadState.enCola);
     });
   });
 }

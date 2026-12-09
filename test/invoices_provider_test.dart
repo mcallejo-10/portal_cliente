@@ -64,6 +64,17 @@ class FakeInvoiceRepository implements InvoiceRepository {
       total: total,
     );
   }
+
+  @override
+  Future<UploadResult> uploadInvoice({
+    required String fileName,
+    required String mimeType,
+    required String contentBase64,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<UploadStatusResult> getUploadStatus(String uploadId) =>
+      throw UnimplementedError();
 }
 
 void main() {

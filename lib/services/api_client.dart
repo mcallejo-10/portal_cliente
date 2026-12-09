@@ -14,7 +14,7 @@ class ApiClient {
   final http.Client _httpClient;
   final String _baseUrl;
   final TokenProvider? getToken;
-  static const _timeout = Duration(seconds: 30);
+  static const defaultTimeout = Duration(seconds: 30);
 
   ApiException _exception(ApiErrorCode code, String message) =>
       ApiException(message, ApiError(code: code, message: message));
@@ -23,10 +23,17 @@ class ApiClient {
     String action, {
     Map<String, dynamic> data = const {},
     bool auth = true,
+    Duration timeout = defaultTimeout,
     required T Function(Object?) fromData,
   }) async {
     try {
-      return await _send(action, data: data, auth: auth, fromData: fromData);
+      return await _send(
+        action,
+        data: data,
+        auth: auth,
+        timeout: timeout,
+        fromData: fromData,
+      );
     } on ApiException catch (e) {
       final tokenProblem =
           e.error.code == ApiErrorCode.authExpired ||
@@ -37,6 +44,7 @@ class ApiClient {
         action,
         data: data,
         auth: auth,
+        timeout: timeout,
         fromData: fromData,
         refreshToken: true,
       );
@@ -47,6 +55,7 @@ class ApiClient {
     String action, {
     Map<String, dynamic> data = const {},
     bool auth = true,
+    required Duration timeout,
     required T Function(Object?) fromData,
     bool refreshToken = false,
   }) async {
@@ -73,14 +82,14 @@ class ApiClient {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(body),
           )
-          .timeout(_timeout);
+          .timeout(timeout);
 
       if (response.statusCode >= 300 && response.statusCode < 400) {
         final location = response.headers['location'];
         if (location == null) {
           throw _exception(ApiErrorCode.unknown, 'Redirección sin destino');
         }
-        response = await _httpClient.get(Uri.parse(location)).timeout(_timeout);
+        response = await _httpClient.get(Uri.parse(location)).timeout(timeout);
       }
     } on TimeoutException {
       throw _exception(
