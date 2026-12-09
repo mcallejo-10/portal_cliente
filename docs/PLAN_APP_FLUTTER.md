@@ -189,6 +189,7 @@ El Figma muestra datos que la API no da. Lo que cambia:
 | A04 Detalle    | Bloque Veri\*factu, QR y huella                      | Quitar                                                                                                                                                                                                                                                        |
 | A04 Detalle    | Jurisdicción fiscal, concepto/categoría, tipo de IVA | Quitar. El tipo de IVA se puede calcular como `vat / base` **(opcional)**                                                                                                                                                                                     |
 | A04 Detalle    | Botón "Subir factura"                                | Quitar de aquí: la subida va en Inicio y en el botón + de Documentos                                                                                                                                                                                          |
+| A04 Detalle    | Diseño completo (cabecera, revisión, desglose, PDF)  | **Recortado (9/12):** esqueleto con nombre e importe de la contraparte. Ver nota en la Fase 5 |
 | A05 Perfil     | "Conexión AEAT activa · Sincronizado hoy"            | Insignia con `client.status` (Activo / Semiactivo)                                                                                                                                                                                                            |
 | A05 Perfil     | Epígrafe IAE, plan de asesoría                       | Quitar: no vienen en la API                                                                                                                                                                                                                                   |
 | A05 Perfil     | Notificaciones, Facturación Veri\*factu              | Quitar. Queda "Cambiar contraseña" y una tarjeta "Tu gestor"                                                                                                                                                                                                  |
@@ -313,6 +314,8 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 **Hecho cuando:** se ven las facturas reales, filtrar y buscar funciona, y con más de 20 facturas carga la segunda página.
 
 ### Fase 5 — Detalle de factura, A04 (1,5 a 2 días)
+
+> **Recortada el 9/12/2026 (decidido con el tutor):** por falta de tiempo, el detalle se queda como esqueleto. `InvoiceDetailScreen` recibe el `InvoiceSummary` del listado y muestra el nombre de la contraparte y el importe, lo justo para comprobar la navegación. Las tareas de abajo quedan pendientes y no entran en el MVP; si sobra tiempo al final, el orden para retomarlas es: datos y desglose, bloque de revisión, y por último el PDF.
 
 - [ ] Modelo `InvoiceDetail` (los campos de `InvoiceSummary` más `reviewedBy` y `reviewedAt`) y `InvoiceRepository.getInvoice(id)`.
 - [ ] `InvoiceDetailScreen` recibe el `id` y, si viene del listado, el resumen para pintar al instante mientras carga el detalle.
