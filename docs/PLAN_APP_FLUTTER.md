@@ -332,7 +332,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 ### Fase 6 — Subida de facturas (2 a 3 días)
 
-- [ ] Añadir `image_picker` y `file_picker`. Permisos: `NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription` en `ios/Runner/Info.plist`.
+- [ ] Añadir `image_picker` y `file_picker`. Permisos: `NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription` en `ios/Runner/Info.plist` **(iOS queda para después de la entrega, ver §9: la entrega es un APK de Android)**.
 - [ ] Hoja inferior con tres opciones: hacer foto, elegir de la galería, elegir PDF.
 - [ ] Comprimir las fotos al capturarlas (`imageQuality` ~75 y `maxWidth` ~2000).
 - [ ] Validar antes de enviar: tipo (PDF, JPEG, PNG) y tamaño máximo de 10 MB.
@@ -418,3 +418,13 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 
 - Textos de los estados de factura que ve el cliente (confirmar con la gestoría).
 - Antes de usar la app con clientes reales: que Daniel confirme la fórmula del dashboard y los plazos (§12 del plan de la API). Para el MVP del curso no bloquea.
+
+---
+
+## 9. Después de la entrega
+
+La entrega del curso es un APK de Android, probado en un Samsung A50. Lo que queda fuera de ese alcance y habrá que hacer si la app sigue adelante:
+
+- **iOS:** añadir los permisos de la cámara y de la fototeca en `ios/Runner/Info.plist` (`NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription`, con un texto que explique para qué se usan). Sin ellos, la app se cierra al abrir la cámara. Probar login, invitación, listado y subida con cámara en un iPhone real (la cámara no funciona en el simulador de iOS) y generar el build de iOS.
+- **Detalle de factura (A04):** retomar lo que se recortó en la Fase 5: datos y desglose, bloque de revisión y ver el PDF.
+- **Subida de PDF** (`file_picker`), si no entra en la Fase 6.
