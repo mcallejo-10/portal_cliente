@@ -11,6 +11,7 @@ import 'package:portal_cliente/config/api_config.dart';
 import 'package:portal_cliente/firebase_options.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
+import 'package:portal_cliente/providers/upload_provider.dart';
 import 'package:portal_cliente/repositories/api_invoice_repository.dart';
 import 'package:portal_cliente/repositories/api_profile_repository.dart';
 import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
@@ -53,6 +54,14 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => InvoicesProvider(invoiceRepository),
+        ),
+        // Va después de InvoicesProvider: dentro del MultiProvider cada uno
+        // solo ve los que tiene encima.
+        ChangeNotifierProvider(
+          create: (context) => UploadProvider(
+            invoiceRepository,
+            onFinished: () => context.read<InvoicesProvider>().refresh(),
+          ),
         ),
       ],
       child: const MainApp(),
