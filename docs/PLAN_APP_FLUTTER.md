@@ -336,14 +336,14 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] Hoja inferior con tres opciones: hacer foto, elegir de la galería, elegir PDF (de momento solo las dos primeras; el PDF queda para §9).
 - [x] Comprimir las fotos al capturarlas (`imageQuality` ~75 y `maxWidth` ~2000).
 - [x] Validar antes de enviar: tipo (PDF, JPEG, PNG) y tamaño máximo de 10 MB (de momento JPEG y PNG).
-- [ ] Codificar a Base64 fuera del hilo principal con `compute`, para que la interfaz no se congele.
-- [ ] `InvoiceRepository.uploadInvoice(...)` con timeout más largo (90 s) e indicador de progreso.
-- [ ] Errores con mensaje propio: `DUPLICATE`, `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `CLIENT_FOLDER_NOT_READY`.
-- [ ] `providers/upload_provider.dart`: tras subir, consultar `getUploadStatus` cada 3 s. Parar en `PROCESADO`, `ERROR`, `DUPLICADO` y también en `REVISION` (para el cliente es final hasta que la gestoría revise).
-- [ ] Límite de espera: el pipeline puede tardar hasta 5 minutos. Tras unos 2 minutos, dejar de consultar y mostrar "Seguimos procesándola; la verás en Documentos". No bloquear la app mientras tanto.
-- [ ] Cancelar el temporizador en `dispose`.
-- [ ] Al terminar, recargar el listado y el dashboard.
-- [ ] Conectar el botón + de Documentos.
+- [x] Codificar a Base64 fuera del hilo principal con `compute`, para que la interfaz no se congele.
+- [x] `InvoiceRepository.uploadInvoice(...)` con timeout más largo (90 s) e indicador de progreso.
+- [x] Errores con mensaje propio: `DUPLICATE`, `FILE_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `CLIENT_FOLDER_NOT_READY`.
+- [x] `providers/upload_provider.dart`: tras subir, consultar `getUploadStatus` cada 3 s (de momento cada 10 s, porque el procesado en FacturIA aún es manual; ver §9). Parar en `PROCESADO`, `ERROR`, `DUPLICADO` y también en `REVISION` (para el cliente es final hasta que la gestoría revise).
+- [x] Límite de espera: el pipeline puede tardar hasta 5 minutos. Tras unos 2 minutos (de momento 5), dejar de consultar y mostrar "Seguimos procesándola; la verás en Documentos". No bloquear la app mientras tanto.
+- [x] Cancelar el temporizador en `dispose`.
+- [x] Al terminar, recargar el listado y el dashboard (el listado ya; el dashboard se añade al `onFinished` de `main.dart` en la Fase 7).
+- [x] Conectar el botón + de Documentos.
 
 **Aprendizaje Flutter:** plugins nativos y permisos por plataforma; `showModalBottomSheet`; `dart:io` `File` y bytes; isolates con `compute`; `Timer.periodic` y su cancelación; comunicación entre providers; probar en dispositivo real (la cámara no va en el simulador de iOS).
 **Hecho cuando:** una foto hecha con el móvil aparece en la hoja `FACTURAS` y la app muestra su estado final.
