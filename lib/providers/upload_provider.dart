@@ -11,15 +11,24 @@ import 'package:portal_cliente/utils/upload_validation.dart';
 
 /// En qué punto está la subida, visto desde la app. No confundir con
 /// [UploadState], que es el estado que devuelve el servidor.
-enum UploadPhase { idle, uploading, processing, done, failed }
+///
+/// - [uploading]: la app está enviando la foto (segundos). Bloquea el botón +.
+/// - [pending]: la foto ya está en INBOX y esperamos a FacturIA (de minutos a
+///   horas). La app no trabaja: no bloquea nada.
+enum UploadPhase { idle, uploading, pending, done, failed }
 
 /// Sube una foto de factura y sigue su procesado hasta que termina.
+///
+/// Sigue una sola subida: si se sube otra mientras la anterior está pendiente,
+/// se deja de seguir la anterior (no se pierde: ya está en INBOX y saldrá en
+/// Documentos).
+/// Para la versión con varias subidas a la vez, ver §9 del plan.
 class UploadProvider extends ChangeNotifier {
   UploadProvider(
     this._repository, {
     this.onFinished,
-    this.pollInterval = const Duration(seconds: 3),
-    this.maxPolls = 40,
+    this.pollInterval = const Duration(seconds: 10),
+    this.maxPolls = 30,
   });
 
   final InvoiceRepository _repository;
@@ -31,7 +40,9 @@ class UploadProvider extends ChangeNotifier {
   /// Cada cuánto se pregunta el estado. En los tests se pasa un valor corto.
   final Duration pollInterval;
 
-  /// Cuántas veces se pregunta antes de dejar de esperar (40 × 3 s = 2 min).
+  /// Cuántas veces se pregunta antes de dejar de esperar (30 × 10 s = 5 min).
+  /// Mientras el procesado en FacturIA sea manual, casi siempre se llegará al
+  /// límite; cuando sea automático, se puede volver a 3 s.
   final int maxPolls;
 
   UploadPhase _phase = UploadPhase.idle;
@@ -39,19 +50,27 @@ class UploadProvider extends ChangeNotifier {
   Timer? _pollTimer;
   int _polls = 0;
 
+  /// La subida que se está siguiendo. Sirve para descartar la respuesta de
+  /// una consulta antigua que llega después de cambiar de subida o de cerrar.
+  String? _uploadId;
+
   /// Evita lanzar una consulta nueva si la anterior aún no ha respondido.
   bool _checking = false;
 
   UploadPhase get phase => _phase;
   String? get message => _message;
-  bool get isBusy =>
-      _phase == UploadPhase.uploading || _phase == UploadPhase.processing;
+
+  /// Solo mientras se envía la foto: esperar a FacturIA no bloquea.
+  bool get isBusy => _phase == UploadPhase.uploading;
 
   Future<void> upload({
     required String fileName,
     required Uint8List bytes,
   }) async {
-    if (isBusy) return; // Una subida cada vez.
+    if (isBusy) return; // No se envían dos fotos a la vez.
+
+    // Si la anterior estaba pendiente, se deja de seguir (ya está en INBOX).
+    _stopPolling();
 
     _phase = UploadPhase.uploading;
     _message = 'Subiendo factura…';
@@ -68,8 +87,8 @@ class UploadProvider extends ChangeNotifier {
         contentBase64: contentBase64,
       );
 
-      _phase = UploadPhase.processing;
-      _message = 'Procesando factura…';
+      _phase = UploadPhase.pending;
+      _message = _pendingToProcess;
       notifyListeners();
       _startPolling(result.uploadId);
     } on ApiException catch (e) {
@@ -79,7 +98,10 @@ class UploadProvider extends ChangeNotifier {
     }
   }
 
+  static const _pendingToProcess = 'Factura enviada. Pendiente de procesar';
+
   void _startPolling(String uploadId) {
+    _uploadId = uploadId;
     _polls = 0;
     _pollTimer = Timer.periodic(pollInterval, (_) => _checkStatus(uploadId));
   }
@@ -91,33 +113,38 @@ class UploadProvider extends ChangeNotifier {
     try {
       _polls++;
       if (_polls > maxPolls) {
-        // El servidor puede tardar hasta 5 minutos: no es un error, solo
-        // dejamos de esperar. La factura aparecerá en el listado.
+        // No es un error: solo dejamos de preguntar. Sigue en "pendiente"
+        // y la factura aparecerá en el listado cuando FacturIA la lea.
         _finish(
-          UploadPhase.done,
-          'Seguimos procesándola; la verás en Documentos en unos minutos',
+          UploadPhase.pending,
+          'Pendiente de procesar. La verás en Documentos cuando esté lista',
         );
         return;
       }
 
       final status = await _repository.getUploadStatus(uploadId);
+      // Mientras esperábamos se ha subido otra o se ha cerrado el aviso.
+      if (uploadId != _uploadId) return;
+
       switch (status.status) {
+        case UploadState.enCola:
+          _setMessage(_pendingToProcess);
+        case UploadState.procesando:
+          _setMessage('Leyendo los datos de la factura…');
         case UploadState.procesado:
           _finish(UploadPhase.done, 'Factura procesada');
         case UploadState.revision:
           // Para el cliente es final: ahora le toca a la gestoría.
           _finish(
             UploadPhase.done,
-            'Factura recibida. La gestoría la revisará',
+            'Factura procesada. Pendiente de revisión por la gestoría',
           );
         case UploadState.duplicado:
           _finish(UploadPhase.failed, 'Esta factura ya estaba subida');
         case UploadState.error:
           _finish(UploadPhase.failed, 'No se ha podido procesar la factura');
-        case UploadState.enCola ||
-            UploadState.procesando ||
-            UploadState.unknown:
-          break; // Aún no ha terminado: el temporizador volverá a preguntar.
+        case UploadState.unknown:
+          break; // Estado nuevo que la app no conoce: se vuelve a preguntar.
       }
     } on ApiException {
       // Un fallo suelto (p. ej. un corte de red) no corta la espera: se
@@ -139,6 +166,14 @@ class UploadProvider extends ChangeNotifier {
     onFinished?.call();
   }
 
+  /// Cambia el texto sin cambiar de fase. Solo avisa si cambia de verdad,
+  /// para no redibujar la pantalla cada 10 s con lo mismo.
+  void _setMessage(String message) {
+    if (message == _message) return;
+    _message = message;
+    notifyListeners();
+  }
+
   /// La subida no ha llegado al servidor: no hay nada que recargar.
   void _fail(String message) {
     _phase = UploadPhase.failed;
@@ -149,6 +184,7 @@ class UploadProvider extends ChangeNotifier {
   void _stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _uploadId = null;
   }
 
   String _errorMessage(ApiException e) {
@@ -165,9 +201,11 @@ class UploadProvider extends ChangeNotifier {
     };
   }
 
-  /// Cierra el aviso de la pantalla. No hace nada si hay una subida en marcha.
+  /// Cierra el aviso de la pantalla. Mientras se envía la foto no hace nada;
+  /// si está pendiente, deja de seguirla (la factura ya está en INBOX).
   void reset() {
     if (isBusy) return;
+    _stopPolling();
     _phase = UploadPhase.idle;
     _message = null;
     notifyListeners();

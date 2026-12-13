@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
+import 'package:portal_cliente/providers/upload_provider.dart';
 import 'package:portal_cliente/screens/invoice_detail_screen.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/invoice_ui.dart';
@@ -98,8 +99,8 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     );
   }
 
-  /// Botón +: elige origen, coge la foto y la valida. De momento solo muestra
-  /// el resultado en un SnackBar; la subida llega en el paso siguiente.
+  /// Botón +: elige origen, coge la foto, la valida y la sube. Cómo va la
+  /// subida lo cuenta el UploadProvider (aviso bajo los chips).
   Future<void> _pickInvoice() async {
     final source = await showUploadSourceSheet(context);
     if (source == null) return; // Hoja cerrada sin elegir.
@@ -122,9 +123,16 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     }
     if (file == null) return; // Cámara o galería cancelada.
 
-    final size = await file.length();
-    final error = validateUpload(file.name, size);
-    _showMessage(error ?? '${file.name} · ${size ~/ 1024} KB');
+    // Se lee una sola vez: los bytes sirven para validar y para subir.
+    final bytes = await file.readAsBytes();
+    final error = validateUpload(file.name, bytes.length);
+    if (error != null) {
+      _showMessage(error);
+      return;
+    }
+    if (!mounted) return;
+    // Sin await: la pantalla sigue la subida por el provider, no esperando aquí.
+    context.read<UploadProvider>().upload(fileName: file.name, bytes: bytes);
   }
 
   void _showMessage(String text) {
@@ -137,6 +145,7 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<InvoicesProvider>();
+    final upload = context.watch<UploadProvider>();
 
     return Scaffold(
       appBar: PortalAppBar(
@@ -179,6 +188,12 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
             selected: provider.filter,
             onSelected: provider.setFilter,
           ),
+          if (upload.phase != UploadPhase.idle)
+            _UploadBanner(
+              phase: upload.phase,
+              message: upload.message ?? '',
+              onClose: upload.reset,
+            ),
           Expanded(
             child: switch (provider.state) {
               InvoicesState.loading => const LoadingView(),
@@ -202,9 +217,13 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _pickInvoice,
+        // Con onPressed null el FAB no se ve gris: el spinner deja claro que
+        // hay una subida en marcha y por eso no responde.
+        onPressed: upload.isBusy ? null : _pickInvoice,
         tooltip: 'Subir factura',
-        child: const Icon(Icons.add),
+        child: upload.isBusy
+            ? const _SmallSpinner(color: AppStyles.surfaceWhite)
+            : const Icon(Icons.add),
       ),
     );
   }
@@ -297,6 +316,97 @@ class _FilterChips extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Aviso bajo los chips con el estado de la subida. Lee del provider, así que
+/// sigue ahí aunque se cambie de pestaña y se vuelva.
+class _UploadBanner extends StatelessWidget {
+  const _UploadBanner({
+    required this.phase,
+    required this.message,
+    required this.onClose,
+  });
+
+  final UploadPhase phase;
+  final String message;
+  final VoidCallback onClose;
+
+  /// Solo mientras se envía la foto no se puede cerrar el aviso.
+  bool get _isUploading => phase == UploadPhase.uploading;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color background, Widget icon) = switch (phase) {
+      UploadPhase.done => (
+        AppStyles.successColor.withValues(alpha: 0.15),
+        const Icon(Icons.check_circle_outline, color: AppStyles.successColor),
+      ),
+      UploadPhase.failed => (
+        AppStyles.backgroundError,
+        const Icon(Icons.error_outline, color: AppStyles.errorColor),
+      ),
+      // Esperando a FacturIA: reloj y no spinner, porque la app no está
+      // trabajando, solo esperando su turno.
+      UploadPhase.pending => (
+        AppStyles.surfaceBlue,
+        const Icon(Icons.schedule, color: AppStyles.primaryColor),
+      ),
+      // idle no llega aquí (la pantalla no dibuja el aviso); va con uploading
+      // para que el switch cubra todos los casos.
+      UploadPhase.uploading || UploadPhase.idle => (
+        AppStyles.surfaceBlue,
+        const _SmallSpinner(color: AppStyles.primaryColor),
+      ),
+    };
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppStyles.spacing16,
+        0,
+        AppStyles.spacing16,
+        AppStyles.spacing12,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppStyles.spacing12,
+        vertical: AppStyles.spacing8,
+      ),
+      // Alto mínimo fijo: el aviso no salta de tamaño al aparecer la ✕.
+      constraints: const BoxConstraints(minHeight: 48),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: AppStyles.spacing12),
+          Expanded(child: Text(message, style: AppStyles.bodySmall)),
+          if (!_isUploading)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Cerrar',
+              onPressed: onClose,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Indicador de carga pequeño, del tamaño de un icono.
+class _SmallSpinner extends StatelessWidget {
+  const _SmallSpinner({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(strokeWidth: 2, color: color),
     );
   }
 }

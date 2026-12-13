@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -19,6 +20,12 @@ class FakeUploadRepository implements InvoiceRepository {
 
   List<Object> statuses;
   ApiException? uploadError;
+
+  /// Si se pone, uploadInvoice espera a que se complete (subida lenta).
+  Completer<void>? uploadGate;
+
+  /// El uploadId de cada consulta de estado, en orden.
+  final List<String> statusIds = [];
   final List<({String fileName, String mimeType, String contentBase64})>
   uploads = [];
   int statusCalls = 0;
@@ -34,14 +41,16 @@ class FakeUploadRepository implements InvoiceRepository {
       mimeType: mimeType,
       contentBase64: contentBase64,
     ));
+    await uploadGate?.future;
     if (uploadError != null) throw uploadError!;
-    return const UploadResult(uploadId: 'up-1', fileId: 'file-1');
+    return UploadResult(uploadId: 'up-${uploads.length}', fileId: 'file-1');
   }
 
   @override
   Future<UploadStatusResult> getUploadStatus(String uploadId) async {
     final answer = statuses[statusCalls.clamp(0, statuses.length - 1)];
     statusCalls++;
+    statusIds.add(uploadId);
     if (answer is Exception) throw answer;
     return UploadStatusResult(
       uploadId: uploadId,
@@ -65,12 +74,19 @@ class FakeUploadRepository implements InvoiceRepository {
 
 final _bytes = Uint8List.fromList(utf8.encode('foto de prueba'));
 
-/// Espera (con tiempo real, pero corto) a que termine la subida.
-Future<void> _waitUntilDone(UploadProvider provider) async {
-  for (var i = 0; i < 200 && provider.isBusy; i++) {
+/// Espera (con tiempo real, pero corto) a que se cumpla [condition].
+Future<void> _waitFor(bool Function() condition) async {
+  for (var i = 0; i < 200 && !condition(); i++) {
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
 }
+
+/// Espera a que el servidor dé un resultado final (bien o mal).
+Future<void> _waitUntilFinished(UploadProvider provider) => _waitFor(
+  () =>
+      provider.phase == UploadPhase.done ||
+      provider.phase == UploadPhase.failed,
+);
 
 void main() {
   late FakeUploadRepository repository;
@@ -101,13 +117,16 @@ void main() {
     provider.addListener(() => phases.add(provider.phase));
 
     await provider.upload(fileName: 'factura.JPG', bytes: _bytes);
-    expect(provider.phase, UploadPhase.processing);
+    expect(provider.phase, UploadPhase.pending);
+    expect(provider.message, 'Factura enviada. Pendiente de procesar');
+    // Ya está en INBOX: se puede subir otra.
+    expect(provider.isBusy, isFalse);
 
-    await _waitUntilDone(provider);
+    await _waitUntilFinished(provider);
 
     expect(phases, [
       UploadPhase.uploading,
-      UploadPhase.processing,
+      UploadPhase.pending,
       UploadPhase.done,
     ]);
     expect(provider.message, 'Factura procesada');
@@ -116,30 +135,39 @@ void main() {
     expect(finishedCalls, 1);
   });
 
-  test('sigue preguntando mientras está en cola y para en revisión', () async {
+  test('el mensaje sigue el estado del servidor y para en revisión', () async {
     repository.statuses = [
+      UploadState.enCola,
       UploadState.enCola,
       UploadState.procesando,
       UploadState.revision,
     ];
+    final messages = <String?>[];
+    provider.addListener(() => messages.add(provider.message));
 
     await provider.upload(fileName: 'factura.png', bytes: _bytes);
-    await _waitUntilDone(provider);
+    await _waitUntilFinished(provider);
 
     expect(provider.phase, UploadPhase.done);
-    expect(provider.message, 'Factura recibida. La gestoría la revisará');
-    expect(repository.statusCalls, 3);
+    // Sin repetidos: los dos "en cola" no redibujan dos veces.
+    expect(messages, [
+      'Subiendo factura…',
+      'Factura enviada. Pendiente de procesar',
+      'Leyendo los datos de la factura…',
+      'Factura procesada. Pendiente de revisión por la gestoría',
+    ]);
+    expect(repository.statusCalls, 4);
 
     // El temporizador está parado: no hay más consultas.
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(repository.statusCalls, 3);
+    expect(repository.statusCalls, 4);
   });
 
   test('duplicado en el procesado: falla pero recarga el listado', () async {
     repository.statuses = [UploadState.duplicado];
 
     await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
-    await _waitUntilDone(provider);
+    await _waitUntilFinished(provider);
 
     expect(provider.phase, UploadPhase.failed);
     expect(provider.message, 'Esta factura ya estaba subida');
@@ -153,7 +181,7 @@ void main() {
     ];
 
     await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
-    await _waitUntilDone(provider);
+    await _waitUntilFinished(provider);
 
     expect(provider.phase, UploadPhase.done);
     expect(repository.statusCalls, 2);
@@ -164,12 +192,15 @@ void main() {
     provider = build(maxPolls: 3);
 
     await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
-    await _waitUntilDone(provider);
+    await _waitFor(() => finishedCalls > 0);
 
-    expect(provider.phase, UploadPhase.done);
-    expect(provider.message, startsWith('Seguimos procesándola'));
+    // Sigue pendiente (no es un error), pero ya no se pregunta más.
+    expect(provider.phase, UploadPhase.pending);
+    expect(provider.message, startsWith('Pendiente de procesar. La verás'));
     expect(repository.statusCalls, 3);
     expect(finishedCalls, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(repository.statusCalls, 3);
   });
 
   group('errores al subir', () {
@@ -198,24 +229,68 @@ void main() {
     }
   });
 
-  test('ignora una segunda subida mientras hay una en marcha', () async {
-    repository.statuses = [UploadState.procesando];
+  test('ignora una segunda subida mientras se envía la primera', () async {
+    repository.uploadGate = Completer<void>();
 
-    await provider.upload(fileName: 'a.jpg', bytes: _bytes);
+    final first = provider.upload(fileName: 'a.jpg', bytes: _bytes);
+    await _waitFor(() => repository.uploads.isNotEmpty);
+    expect(provider.isBusy, isTrue);
     await provider.upload(fileName: 'b.jpg', bytes: _bytes);
 
+    repository.uploadGate!.complete();
+    await first;
     expect(repository.uploads.map((u) => u.fileName), ['a.jpg']);
     provider.dispose();
   });
 
-  test('reset limpia el aviso, pero no durante una subida', () async {
-    repository.statuses = [UploadState.procesando, UploadState.procesado];
+  test('una subida nueva sustituye a la pendiente', () async {
+    repository.statuses = [UploadState.enCola];
+
+    await provider.upload(fileName: 'a.jpg', bytes: _bytes);
+    await _waitFor(() => repository.statusIds.isNotEmpty);
+    await provider.upload(fileName: 'b.jpg', bytes: _bytes);
+    final callsAtSecond = repository.statusIds.length;
+    await _waitFor(() => repository.statusIds.length > callsAtSecond + 2);
+
+    expect(repository.uploads.map((u) => u.fileName), ['a.jpg', 'b.jpg']);
+    // Desde la segunda subida solo se pregunta por la nueva.
+    expect(repository.statusIds.skip(callsAtSecond), everyElement('up-2'));
+    provider.dispose();
+  });
+
+  test('reset no hace nada mientras se envía la foto', () async {
+    repository.uploadGate = Completer<void>();
+
+    final pending = provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitFor(() => repository.uploads.isNotEmpty);
+    provider.reset();
+    expect(provider.phase, UploadPhase.uploading);
+
+    repository.uploadGate!.complete();
+    await pending;
+    provider.dispose();
+  });
+
+  test('reset durante la espera cierra el aviso y deja de preguntar', () async {
+    repository.statuses = [UploadState.enCola];
 
     await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitFor(() => repository.statusCalls > 0);
     provider.reset();
-    expect(provider.phase, UploadPhase.processing);
+    expect(provider.phase, UploadPhase.idle);
+    expect(provider.message, isNull);
 
-    await _waitUntilDone(provider);
+    final callsAtReset = repository.statusCalls;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Como mucho, la consulta que ya estaba en marcha.
+    expect(repository.statusCalls, lessThanOrEqualTo(callsAtReset + 1));
+    expect(provider.phase, UploadPhase.idle);
+  });
+
+  test('reset limpia el aviso cuando ha terminado', () async {
+    await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitUntilFinished(provider);
+
     provider.reset();
     expect(provider.phase, UploadPhase.idle);
     expect(provider.message, isNull);
