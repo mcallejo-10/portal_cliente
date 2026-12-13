@@ -9,9 +9,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/config/api_config.dart';
 import 'package:portal_cliente/firebase_options.dart';
+import 'package:portal_cliente/providers/dashboard_provider.dart';
 import 'package:portal_cliente/providers/invoices_provider.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/providers/upload_provider.dart';
+import 'package:portal_cliente/repositories/api_dashboard_repository.dart';
 import 'package:portal_cliente/repositories/api_invoice_repository.dart';
 import 'package:portal_cliente/repositories/api_profile_repository.dart';
 import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
@@ -42,6 +44,7 @@ void main() async {
   );
   final profileRepository = ApiProfileRepository(apiClient);
   final invoiceRepository = ApiInvoiceRepository(apiClient);
+  final dashboardRepository = ApiDashboardRepository(apiClient);
 
   await initializeDateFormatting('es');
 
@@ -55,12 +58,19 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => InvoicesProvider(invoiceRepository),
         ),
-        // Va después de InvoicesProvider: dentro del MultiProvider cada uno
-        // solo ve los que tiene encima.
+        ChangeNotifierProvider(
+          create: (_) => DashboardProvider(dashboardRepository),
+        ),
+        // Va después de InvoicesProvider y DashboardProvider: dentro del
+        // MultiProvider cada uno solo ve los que tiene encima, y onFinished
+        // recarga los dos.
         ChangeNotifierProvider(
           create: (context) => UploadProvider(
             invoiceRepository,
-            onFinished: () => context.read<InvoicesProvider>().refresh(),
+            onFinished: () {
+              context.read<InvoicesProvider>().refresh();
+              context.read<DashboardProvider>().refresh();
+            },
           ),
         ),
       ],
