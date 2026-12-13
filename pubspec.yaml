@@ -14,6 +14,7 @@ dependencies:
   firebase_ui_auth: ^4.0.0
   flutter:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
   flutter_localizations:
     sdk: flutter
   http: ^1.6.0
@@ -29,6 +30,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_native_splash: ^2.4.8
+  change_app_package_name: ^1.5.0
 
 flutter:
   uses-material-design: true
@@ -57,3 +59,21 @@ flutter_native_splash:
   android_12:
     color: "#F8F6F6"
     image: assets/splash/splash_logo_android12.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/LOGOPRINCIPAL.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  web:
+    generate: true
+    image_path: "assets/icon/LOGOPRINCIPAL.png"
+    background_color: "#FFFFFF"
+    theme_color: "#FF1461DC"
+  windows:
+    generate: true
+    image_path: "assets/icon/LOGOPRINCIPAL.png"
+    icon_size: 48 # min:48, max:256, default: 48
+  macos:
+    generate: true
+    image_path: "assets/icon/LOGOPRINCIPAL.png"
