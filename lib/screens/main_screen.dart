@@ -65,6 +65,18 @@ class MainScreenState extends State<MainScreen> {
     final nonEurCount =
         dashboard.confirmed.nonEurCount + dashboard.provisional.nonEurCount;
 
+    // Textos de pendientes para las tarjetas pequeñas: null si no hay nada.
+    final pendingCount = dashboard.provisional.invoiceCount;
+    final pendingInvoices = pendingCount == 0
+        ? null
+        : pendingCount == 1
+        ? '1 pendiente'
+        : '$pendingCount pendientes';
+
+    final pendingExpenses = dashboard.provisional.expenses != 0
+        ? '${formatMoney(dashboard.provisional.expenses)} pendiente'
+        : null;
+
     return RefreshIndicator(
       onRefresh: provider.refresh,
       child: ListView(
@@ -88,7 +100,104 @@ class MainScreenState extends State<MainScreen> {
           ),
           const SizedBox(height: AppStyles.spacing16),
           _CloseCard(period: dashboard.period),
+          const SizedBox(height: AppStyles.spacing16),
+          // IntrinsicHeight + stretch: las dos tarjetas miden lo que la más alta.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.receipt_long,
+                    title: 'Facturas',
+                    value: '${dashboard.confirmed.invoiceCount}',
+                    caption: 'revisadas',
+                    pending: pendingInvoices,
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacing8),
+                Expanded(
+                  child: _StatCard(
+                    icon: Icons.payments,
+                    title: 'Gastos',
+                    value: formatMoney(dashboard.confirmed.expenses),
+                    caption: 'sin IVA',
+                    pending: pendingExpenses,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta pequeña: un dato del trimestre (confirmado) en grande y, si hay,
+/// lo pendiente de revisión aparte con el punto ámbar.
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.caption,
+    this.pending,
+  });
+
+  final IconData icon;
+  final String title;
+
+  /// Ya formateado: '12' o '1.200,00 €'.
+  final String value;
+  final String caption;
+
+  /// null: no hay nada pendiente y no se muestra la línea.
+  final String? pending;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: AppStyles.surfaceWhite,
+      shape: AppStyles.highlightCardShape,
+      child: Padding(
+        padding: const EdgeInsets.all(AppStyles.spacing16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: AppStyles.iconCircleSize,
+                  height: AppStyles.iconCircleSize,
+                  decoration: BoxDecoration(
+                    color: AppStyles.primaryColor.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: AppStyles.iconInCircleSize,
+                    color: AppStyles.primaryColor,
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacing12),
+                Expanded(child: Text(title, style: AppStyles.headingSmall)),
+              ],
+            ),
+            const SizedBox(height: AppStyles.spacing12),
+            // Si el importe no cabe, se encoge en vez de desbordarse.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppStyles.headingMedium),
+            ),
+            Text(caption, style: AppStyles.captionStyle),
+            if (pending != null) ...[
+              const SizedBox(height: AppStyles.spacing8),
+              _PendingLine(pending!),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -129,7 +238,11 @@ class _CloseCard extends StatelessWidget {
                         child: Text(title, style: AppStyles.headingSmall),
                       ),
                       const SizedBox(width: AppStyles.spacing8),
-                      _DaysBadge(_daysLeft(period.daysToClose)),
+                      // Flexible: con letra grande, la pastilla puede partirse
+                      // en dos líneas en vez de empujar fuera de la tarjeta.
+                      Flexible(
+                        child: _DaysBadge(_daysLeft(period.daysToClose)),
+                      ),
                     ],
                   ),
                   const SizedBox(height: AppStyles.spacing4),
@@ -308,13 +421,22 @@ class _AmountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Cada lado puede usar hasta la mitad: el texto se corta con "…" y el
+    // importe se encoge (FittedBox) si no cabe, pero siempre se ve entero.
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
+        Flexible(
           child: Text(label, style: style, overflow: TextOverflow.ellipsis),
         ),
         const SizedBox(width: AppStyles.spacing8),
-        Text(formatMoney(amount), style: style),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(formatMoney(amount), style: style),
+          ),
+        ),
       ],
     );
   }
@@ -366,7 +488,13 @@ class _Header extends StatelessWidget {
                   color: AppStyles.primaryColor,
                 ),
                 const SizedBox(width: AppStyles.spacing8),
-                Text('Trimestre $quarterLabel', style: AppStyles.chipStyle),
+                Flexible(
+                  child: Text(
+                    'Trimestre $quarterLabel',
+                    style: AppStyles.chipStyle,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             backgroundColor: AppStyles.backgroundChip,
