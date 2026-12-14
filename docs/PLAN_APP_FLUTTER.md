@@ -375,7 +375,7 @@ Va al final porque reutiliza la tarjeta de factura y la subida.
 - [ ] Probar en pantalla pequeña y con el tamaño de letra del sistema ampliado.
 - [ ] Probar en el A50 (Android): login, invitación, listado, subida con cámara, Inicio y perfil. iOS, detalle y PDF quedan fuera de la entrega (§9).
 - [ ] Revisar que no se imprimen tokens ni Base64 en los logs.
-- [ ] Al cerrar sesión, vaciar `InvoicesProvider` y `DashboardProvider`: si entra otro cliente, no debe ver los datos del anterior ni un momento.
+- [x] Al cerrar sesión, vaciar `InvoicesProvider` y `DashboardProvider`: si entra otro cliente, no debe ver los datos del anterior ni un momento. _(Hecho: `clear()` en los tres providers, también `UploadProvider`; `SessionProvider.onSignedOut` los llama desde `main.dart`. Las respuestas que llegan tarde se descartan.)_
 - [x] Icono y nombre de la app **(opcional)**. _(Hecho el 11/12/2026: `flutter_launcher_icons` y "Portal Cliente".)_
 - [ ] `README.md`: qué es, cómo configurar Firebase (`flutterfire configure`), cómo pasar la URL de la API y cómo ejecutar.
 - [ ] `flutter analyze` y `flutter test` limpios.
