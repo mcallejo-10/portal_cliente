@@ -352,17 +352,17 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 Va al final porque reutiliza la tarjeta de factura y la subida.
 
-- [ ] `models/dashboard_model.dart`: `DashboardPeriod`, `DashboardTotals` y `Dashboard`, según §5.6 del contrato (no vienen hechos).
-- [ ] `DashboardRepository.getDashboard()` (y `ApiDashboardRepository`) y `providers/dashboard_provider.dart`.
-- [ ] Saludo con `client.name` y chip con `period.quarterLabel`.
-- [ ] Tarjeta de IVA: repercutido, soportado y saldo, con texto "a ingresar" o "a compensar" según el signo. Aviso "Cálculo orientativo".
-- [ ] Tarjeta de cierre: `daysToClose`, `filingDeadline` y `daysToDeadline`.
-- [ ] Dos tarjetas pequeñas: facturas del trimestre (confirmadas y pendientes) y gastos.
-- [ ] Distinguir visualmente `confirmed` de `provisional` ("pendiente de revisión").
-- [ ] Si `nonEurCount > 0`, avisar de que hay facturas en otra divisa sin sumar.
-- [ ] Tarjeta "Subida de documentos" con los botones de la Fase 6.
-- [ ] "Última actividad": las 5 facturas más recientes (`getInvoices` con `pageSize: 5`) con `InvoiceCard`. "Ver todas" cambia a la pestaña Documentos.
-- [ ] `RefreshIndicator` y estados de carga y error.
+- [x] `models/dashboard_model.dart`: `DashboardPeriod`, `DashboardTotals` y `Dashboard`, según §5.6 del contrato (no vienen hechos).
+- [x] `DashboardRepository.getDashboard()` (y `ApiDashboardRepository`) y `providers/dashboard_provider.dart`.
+- [x] Saludo con `client.name` y chip con `period.quarterLabel`.
+- [x] Tarjeta de IVA: repercutido, soportado y saldo, con texto "a ingresar" o "a compensar" según el signo. Aviso "Cálculo orientativo".
+- [x] Tarjeta de cierre: `daysToClose`, `filingDeadline` y `daysToDeadline`.
+- [x] Dos tarjetas pequeñas: facturas del trimestre (confirmadas y pendientes) y gastos.
+- [x] Distinguir visualmente `confirmed` de `provisional` ("pendiente de revisión").
+- [x] Si `nonEurCount > 0`, avisar de que hay facturas en otra divisa sin sumar.
+- ~~Tarjeta "Subida de documentos" con los botones de la Fase 6.~~ Recortada: la subida está en Documentos (botón +). Pasa al §9.
+- ~~"Última actividad": las 5 facturas más recientes con `InvoiceCard`.~~ Recortada por tiempo. Pasa al §9.
+- [x] `RefreshIndicator` y estados de carga y error.
 - [ ] Renombrar `main_screen.dart` a `dashboard_screen.dart` y la etiqueta "Home" a "Inicio" **(opcional)**.
 
 **Aprendizaje Flutter:** `Row` / `Expanded` / `Flexible` y diseño en rejilla; `LinearProgressIndicator`; `Future.wait` para llamadas en paralelo; cambiar de pestaña desde una pantalla hija (callback o provider de navegación).
@@ -430,3 +430,5 @@ La entrega del curso es un APK de Android, probado en un Samsung A50. Lo que que
 - **Subida de PDF** (`file_picker`), si no entra en la Fase 6.
 - **Varias subidas a la vez:** hoy el `UploadProvider` sigue una sola subida; si se sube otra mientras la anterior está pendiente, deja de seguir la anterior (no se pierde: está en INBOX y sale en Documentos). Pasar a una lista de subidas pendientes con un aviso tipo "2 facturas pendientes de procesar".
 - **Procesado automático en FacturIA:** hoy se lanza a mano, por eso la app pregunta cada 10 s durante 5 minutos y luego deja de esperar. Cuando sea automático, volver a consultar cada 3 s (`pollInterval` y `maxPolls` en `main.dart`).
+- **Dashboard: subida de documentos:** tarjeta en Inicio con los botones de cámara y galería de la Fase 6 (hoy solo está el + de Documentos).
+- **Dashboard: última actividad:** las 5 facturas más recientes (`getInvoices` con `pageSize: 5`) con `InvoiceCard`, y "Ver todas" que cambia a la pestaña Documentos.
