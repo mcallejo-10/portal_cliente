@@ -373,9 +373,10 @@ Va al final porque reutiliza la tarjeta de factura y la subida.
 - [ ] Repasar cada pantalla en los cuatro estados: cargando, con datos, vacía y con error.
 - [ ] Probar sin conexión (modo avión) en cada pantalla.
 - [ ] Probar en pantalla pequeña y con el tamaño de letra del sistema ampliado.
-- [ ] Probar en Android e iOS reales: login, invitación, listado, detalle, PDF, subida con cámara.
+- [ ] Probar en el A50 (Android): login, invitación, listado, subida con cámara, Inicio y perfil. iOS, detalle y PDF quedan fuera de la entrega (§9).
 - [ ] Revisar que no se imprimen tokens ni Base64 en los logs.
-- [ ] Icono y nombre de la app **(opcional)**.
+- [ ] Al cerrar sesión, vaciar `InvoicesProvider` y `DashboardProvider`: si entra otro cliente, no debe ver los datos del anterior ni un momento.
+- [x] Icono y nombre de la app **(opcional)**. _(Hecho el 11/12/2026: `flutter_launcher_icons` y "Portal Cliente".)_
 - [ ] `README.md`: qué es, cómo configurar Firebase (`flutterfire configure`), cómo pasar la URL de la API y cómo ejecutar.
 - [ ] `flutter analyze` y `flutter test` limpios.
 - [ ] Generar el APK de release y probarlo instalado (aquí salen los fallos de permisos).
