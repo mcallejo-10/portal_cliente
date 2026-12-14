@@ -12,6 +12,8 @@ class AppStyles {
   static const Color backgroundLight = Color(0xFFF5F6FA);
   static const Color backgroundDefault = Color.fromARGB(255, 248, 246, 246);
   static const Color backgroundError = Color(0xFFFFDAD6);
+  static const Color backgroundWarning = Color(0xFFFFF4DE);
+  static const Color backgroundChip = Color.fromARGB(255, 200, 221, 255);
 
   /// Surfaces & Cards (30%)
   static const Color surfaceWhite = Color(0xFFFFFFFF);
@@ -312,8 +314,33 @@ class AppStyles {
   static const RoundedRectangleBorder cardShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(cardBorderRadius)),
   );
+
+  /// Tarjeta destacada (fondo azul): mismo radio, con un borde azul suave.
+  static const RoundedRectangleBorder highlightCardShape =
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(cardBorderRadius)),
+        side: BorderSide(color: Color(0x401461DC)),
+      );
   static const double cardMargin = 8;
   static const EdgeInsets padding = EdgeInsets.all(cardMargin);
+
+  // ==================== CHIP STYLES ====================
+
+  static const BorderRadius chipBorderRadius = BorderRadius.all(
+    Radius.circular(99),
+  );
+  static const BorderSide chipBorderSide = BorderSide.none;
+  static const TextStyle chipStyle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.3,
+    color: textPrimary,
+  );
+  static const EdgeInsets chipPadding = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 0,
+  );
 
   // ==================== ICON STYLES ====================
   /// Icon Size

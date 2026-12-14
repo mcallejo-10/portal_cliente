@@ -7,6 +7,13 @@ String formatDate(String isoDate) {
   return DateFormat('d MMM y', 'es').format(date.toLocal());
 }
 
+/// "2026-12-31" → "31 de diciembre". Sin año: para fechas del trimestre actual.
+String formatDayMonth(String isoDate) {
+  final date = DateTime.tryParse(isoDate);
+  if (date == null) return '—';
+  return DateFormat("d 'de' MMMM", 'es').format(date.toLocal());
+}
+
 /// 1452.0 → "1.452,00 €". Con otra divisa se muestra su código:
 /// (121.0, 'USD') → "121,00 USD".
 String formatMoney(double amount, {String currency = 'EUR'}) {

@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:portal_cliente/models/dashboard_model.dart';
+import 'package:portal_cliente/models/user_model.dart';
+import 'package:portal_cliente/providers/dashboard_provider.dart';
+import 'package:portal_cliente/providers/session_provider.dart';
+import 'package:portal_cliente/styles/app_styles.dart';
+import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
+import 'package:portal_cliente/widgets/state_views.dart';
+import 'package:provider/provider.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key, this.onAvatarPressed});
@@ -13,15 +21,377 @@ class MainScreen extends StatefulWidget {
 
 class MainScreenState extends State<MainScreen> {
   @override
+  void initState() {
+    super.initState();
+    // load() llama a notifyListeners(), y eso no se puede hacer mientras se
+    // construye el árbol: se espera al primer frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<DashboardProvider>().load();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final provider = context.watch<DashboardProvider>();
+    final profile = context.watch<SessionProvider>().profile;
+
     return Scaffold(
       appBar: PortalAppBar(
         title: 'Inicio',
         onAvatarPressed: widget.onAvatarPressed,
       ),
-      body: Center(
-        child: Column(children: [Text('Welcome to the Main Screen')]),
+      body: switch (provider.state) {
+        DashboardState.loading => const LoadingView(),
+        DashboardState.error => ErrorView(
+          message: provider.errorMessage ?? 'Ha ocurrido un error',
+          onRetry: provider.load,
+        ),
+        // En loaded siempre hay dashboard: el ! es seguro.
+        DashboardState.loaded => _buildLoadedView(
+          provider,
+          provider.dashboard!,
+          profile,
+        ),
+      },
+    );
+  }
+
+  Widget _buildLoadedView(
+    DashboardProvider provider,
+    Dashboard dashboard,
+    PortalProfile? profile,
+  ) {
+    // Se cuentan facturas, no dinero: aquí sí se pueden sumar los dos bloques.
+    final nonEurCount =
+        dashboard.confirmed.nonEurCount + dashboard.provisional.nonEurCount;
+
+    return RefreshIndicator(
+      onRefresh: provider.refresh,
+      child: ListView(
+        // Siempre desplazable: si las tarjetas caben en pantalla, sin esto no
+        // se podría tirar hacia abajo para recargar.
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppStyles.spacing16),
+        children: [
+          _Header(
+            name: profile?.client.name ?? '',
+            quarterLabel: dashboard.period.quarterLabel,
+          ),
+          const SizedBox(height: AppStyles.spacing16),
+          if (nonEurCount > 0) ...[
+            _NonEurWarning(nonEurCount: nonEurCount),
+            const SizedBox(height: AppStyles.spacing16),
+          ],
+          _VatCard(
+            confirmed: dashboard.confirmed,
+            provisional: dashboard.provisional,
+          ),
+          const SizedBox(height: AppStyles.spacing16),
+          _CloseCard(period: dashboard.period),
+        ],
       ),
     );
   }
+}
+
+/// Tarjeta azul de cierre: cuántos días quedan para cerrar el trimestre (hasta
+/// entonces se pueden subir facturas) y el plazo para presentar el IVA.
+class _CloseCard extends StatelessWidget {
+  const _CloseCard({required this.period});
+
+  final DashboardPeriod period;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = period.quarterLabel.isEmpty
+        ? 'Cierre del trimestre'
+        : 'Cierre del ${period.quarterLabel}';
+
+    return Card(
+      color: AppStyles.surfaceBlue,
+      elevation: 0,
+      shape: AppStyles.highlightCardShape,
+      child: Padding(
+        padding: const EdgeInsets.all(AppStyles.spacing16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.alarm, color: AppStyles.primaryColor, size: 28),
+            const SizedBox(width: AppStyles.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(title, style: AppStyles.headingSmall),
+                      ),
+                      const SizedBox(width: AppStyles.spacing8),
+                      _DaysBadge(_daysLeft(period.daysToClose)),
+                    ],
+                  ),
+                  const SizedBox(height: AppStyles.spacing4),
+                  // Text.rich: un solo texto con trozos de estilos distintos.
+                  Text.rich(
+                    TextSpan(
+                      style: AppStyles.bodyStyle.copyWith(
+                        color: AppStyles.textTertiary,
+                      ),
+                      children: [
+                        const TextSpan(
+                          text:
+                              'Plazo límite para subir facturas y '
+                              'justificantes: ',
+                        ),
+                        TextSpan(
+                          text: formatDayMonth(period.dateTo),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppStyles.textPrimary,
+                          ),
+                        ),
+                        const TextSpan(
+                          text:
+                              '. Asegura tus deducciones antes de la '
+                              'liquidación.',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppStyles.spacing8),
+                  Text(
+                    'Presentación del IVA: hasta el '
+                    '${formatDayMonth(period.filingDeadline)}',
+                    style: AppStyles.captionStyle,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pastilla blanca con los días que quedan ("Quedan 6 días").
+class _DaysBadge extends StatelessWidget {
+  const _DaysBadge(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppStyles.spacing8,
+        vertical: AppStyles.spacing4,
+      ),
+      decoration: const BoxDecoration(
+        color: AppStyles.surfaceWhite,
+        borderRadius: AppStyles.chipBorderRadius,
+      ),
+      child: Text(
+        text,
+        style: AppStyles.captionStyle.copyWith(
+          color: AppStyles.primaryColor,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// Aviso de facturas en otra divisa: se cuentan, pero sus importes no están
+/// sumados en las cifras del trimestre.
+class _NonEurWarning extends StatelessWidget {
+  const _NonEurWarning({required this.nonEurCount});
+
+  final int nonEurCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = nonEurCount == 1
+        ? '1 factura en otra divisa no está incluida en estos importes.'
+        : '$nonEurCount facturas en otra divisa no están incluidas en '
+              'estos importes.';
+
+    return Card(
+      color: AppStyles.backgroundWarning,
+      shape: AppStyles.cardShape,
+      child: Padding(
+        padding: const EdgeInsets.all(AppStyles.spacing16),
+        child: Row(
+          // Si el texto ocupa dos líneas, el icono se queda arriba.
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.currency_exchange, color: AppStyles.warningColor),
+            const SizedBox(width: AppStyles.spacing8),
+            Expanded(child: Text(message, style: AppStyles.bodyStyle)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta principal: IVA del trimestre con las facturas revisadas, y aparte
+/// lo que está pendiente de revisión. No suma nada: muestra lo que da la API.
+class _VatCard extends StatelessWidget {
+  const _VatCard({required this.confirmed, required this.provisional});
+
+  final DashboardTotals confirmed;
+  final DashboardTotals provisional;
+
+  @override
+  Widget build(BuildContext context) {
+    // Texto y color dependen del signo; se calculan antes del return porque
+    // dentro de un widget solo caben expresiones, no un if con llaves.
+    final toPay = confirmed.vatBalance >= 0;
+    final balanceLabel = toPay ? 'A ingresar' : 'A compensar';
+    final balanceColor = toPay
+        ? AppStyles.warningColor
+        : AppStyles.successColor;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppStyles.spacing16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('IVA del trimestre', style: AppStyles.headingSmall),
+            const SizedBox(height: AppStyles.spacing12),
+            _AmountRow(label: 'Repercutido', amount: confirmed.outputVat),
+            const SizedBox(height: AppStyles.spacing4),
+            _AmountRow(label: 'Soportado', amount: confirmed.deductibleVat),
+            const Divider(height: AppStyles.spacing24),
+            _AmountRow(
+              label: balanceLabel,
+              // En positivo: la etiqueta ya dice hacia dónde va el dinero.
+              amount: confirmed.vatBalance.abs(),
+              style: AppStyles.headingMedium.copyWith(color: balanceColor),
+            ),
+            if (provisional.invoiceCount > 0) ...[
+              const SizedBox(height: AppStyles.spacing8),
+              _PendingLine(
+                'Pendiente de revisión: '
+                '${formatMoney(provisional.vatBalance)}',
+              ),
+            ],
+            const SizedBox(height: AppStyles.spacing12),
+            const Text(
+              'Cálculo orientativo. La cifra final la confirma tu gestoría '
+              'al cerrar el trimestre.',
+              style: AppStyles.captionStyle,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una fila "texto ............ importe". El texto se corta si no cabe, para
+/// que el importe se vea siempre entero.
+class _AmountRow extends StatelessWidget {
+  const _AmountRow({
+    required this.label,
+    required this.amount,
+    this.style = AppStyles.bodyStyle,
+  });
+
+  final String label;
+  final double amount;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+        ),
+        const SizedBox(width: AppStyles.spacing8),
+        Text(formatMoney(amount), style: style),
+      ],
+    );
+  }
+}
+
+/// Línea en gris con un punto ámbar: datos de facturas aún sin revisar.
+class _PendingLine extends StatelessWidget {
+  const _PendingLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.circle, size: 8, color: AppStyles.warningColor),
+        const SizedBox(width: AppStyles.spacing8),
+        Expanded(
+          child: Text(
+            text,
+            style: AppStyles.bodySmall.copyWith(color: AppStyles.textTertiary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Chip del trimestre y saludo con el nombre del cliente.
+class _Header extends StatelessWidget {
+  const _Header({required this.name, required this.quarterLabel});
+
+  final String name;
+  final String quarterLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (quarterLabel.isNotEmpty) ...[
+          Chip(
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.circle,
+                  size: 8,
+                  color: AppStyles.primaryColor,
+                ),
+                const SizedBox(width: AppStyles.spacing8),
+                Text('Trimestre $quarterLabel', style: AppStyles.chipStyle),
+              ],
+            ),
+            backgroundColor: AppStyles.backgroundChip,
+            side: AppStyles.chipBorderSide,
+            padding: AppStyles.chipPadding,
+            shape: const RoundedRectangleBorder(
+              borderRadius: AppStyles.chipBorderRadius,
+            ),
+            // El chip no se toca: sin el hueco extra de 48 px para el dedo.
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          const SizedBox(height: AppStyles.spacing8),
+        ],
+        Text(
+          name.isEmpty ? 'Hola' : 'Hola, ${formatName(name)}',
+          style: AppStyles.subheadingStyle,
+        ),
+      ],
+    );
+  }
+}
+
+/// Texto de la pastilla de días. `<= 0` por si llegara un negativo.
+String _daysLeft(int days) {
+  if (days <= 0) return 'Cierra hoy';
+  if (days == 1) return 'Queda 1 día';
+  return 'Quedan $days días';
 }
