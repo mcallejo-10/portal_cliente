@@ -54,4 +54,12 @@ class DashboardProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  void clear() {
+    _requestId++; // Invalidate any ongoing requests
+    _dashboard = null;
+    _errorMessage = null;
+    _state = DashboardState.loading;
+    notifyListeners();
+  }
 }

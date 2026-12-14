@@ -52,18 +52,15 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) =>
-              SessionProvider(authRepository, profileRepository)..start(),
-        ),
-        ChangeNotifierProvider(
           create: (_) => InvoicesProvider(invoiceRepository),
         ),
         ChangeNotifierProvider(
           create: (_) => DashboardProvider(dashboardRepository),
         ),
-        // Va después de InvoicesProvider y DashboardProvider: dentro del
-        // MultiProvider cada uno solo ve los que tiene encima, y onFinished
-        // recarga los dos.
+        // Dentro del MultiProvider cada provider solo ve los que tiene encima.
+        // Upload va después de Invoices y Dashboard porque onFinished recarga
+        // los dos; Session va la última porque al cerrar sesión los vacía
+        // todos.
         ChangeNotifierProvider(
           create: (context) => UploadProvider(
             invoiceRepository,
@@ -72,6 +69,18 @@ void main() async {
               context.read<DashboardProvider>().refresh();
             },
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => SessionProvider(
+            authRepository,
+            profileRepository,
+            // Al cerrar sesión no puede quedar nada del cliente anterior
+            onSignedOut: () {
+              context.read<InvoicesProvider>().clear();
+              context.read<DashboardProvider>().clear();
+              context.read<UploadProvider>().clear();
+            },
+          )..start(),
         ),
       ],
       child: const MainApp(),

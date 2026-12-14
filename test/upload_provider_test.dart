@@ -306,4 +306,54 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(repository.statusCalls, callsAtDispose);
   });
+
+  test('clear deja de seguir una subida pendiente y vuelve a idle', () async {
+    repository.statuses = [UploadState.enCola];
+    await provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitFor(() => repository.statusCalls > 0);
+
+    provider.clear();
+    final callsAtClear = repository.statusCalls;
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    expect(provider.phase, UploadPhase.idle);
+    expect(provider.message, isNull);
+    // Como mucho, la consulta que ya estaba en marcha: ninguna nueva.
+    expect(repository.statusCalls, lessThanOrEqualTo(callsAtClear + 1));
+  });
+
+  test('una subida que termina después de clear se abandona', () async {
+    // Se cierra sesión mientras la foto se está enviando...
+    final gate = Completer<void>();
+    repository.uploadGate = gate;
+    final slowUpload = provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitFor(() => repository.uploads.isNotEmpty);
+
+    provider.clear();
+    gate.complete();
+    await slowUpload;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    // ...y el siguiente cliente no ve su aviso ni se pregunta por ella.
+    expect(provider.phase, UploadPhase.idle);
+    expect(provider.message, isNull);
+    expect(repository.statusCalls, 0);
+    // Y se puede subir otra sin quedarse bloqueado.
+    expect(provider.isBusy, isFalse);
+  });
+
+  test('un error que llega después de clear no muestra aviso', () async {
+    final gate = Completer<void>();
+    repository.uploadGate = gate;
+    repository.uploadError = _apiError(ApiErrorCode.networkError);
+    final slowUpload = provider.upload(fileName: 'factura.jpg', bytes: _bytes);
+    await _waitFor(() => repository.uploads.isNotEmpty);
+
+    provider.clear();
+    gate.complete();
+    await slowUpload;
+
+    expect(provider.phase, UploadPhase.idle);
+    expect(provider.message, isNull);
+  });
 }

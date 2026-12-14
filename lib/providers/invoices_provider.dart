@@ -129,4 +129,17 @@ class InvoicesProvider extends ChangeNotifier {
     // En un refresh que falla se mantiene la lista visible.
     if (showLoading) _state = InvoicesState.error;
   }
+
+  void clear() {
+    _requestId++;
+    _items = [];
+    _filter = InvoiceFilter.todas;
+    _search = '';
+    _total = 0;
+    _page = 1;
+    _isLoadingMore = false;
+    _errorMessage = null;
+    _state = InvoicesState.loading;
+    notifyListeners();
+  }
 }

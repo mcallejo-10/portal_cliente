@@ -141,4 +141,30 @@ void main() {
     expect(provider.dashboard?.period.quarterLabel, 'NUEVO');
     expect(provider.state, DashboardState.loaded);
   });
+
+  test('clear vacía los datos y vuelve a loading', () async {
+    await provider.load();
+
+    provider.clear();
+
+    expect(provider.state, DashboardState.loading);
+    expect(provider.dashboard, isNull);
+    expect(provider.errorMessage, isNull);
+  });
+
+  test('una respuesta que llega después de clear se descarta', () async {
+    // El cliente anterior tenía una carga en marcha al cerrar sesión...
+    final gate = Completer<void>();
+    repository.next = _dashboard('ANTERIOR');
+    repository.gate = gate;
+    final slowLoad = provider.load();
+
+    provider.clear();
+    gate.complete();
+    await slowLoad;
+
+    // ...y sus cifras no deben aparecer.
+    expect(provider.dashboard, isNull);
+    expect(provider.state, DashboardState.loading);
+  });
 }

@@ -57,6 +57,11 @@ class UploadProvider extends ChangeNotifier {
   /// Evita lanzar una consulta nueva si la anterior aún no ha respondido.
   bool _checking = false;
 
+  /// Número de la subida en curso. clear() lo sube: si al volver de un
+  /// `await` ya no coincide, la sesión se cerró mientras tanto y la subida
+  /// se abandona sin tocar nada.
+  int _attempt = 0;
+
   UploadPhase get phase => _phase;
   String? get message => _message;
 
@@ -68,6 +73,7 @@ class UploadProvider extends ChangeNotifier {
     required Uint8List bytes,
   }) async {
     if (isBusy) return; // No se envían dos fotos a la vez.
+    final attempt = ++_attempt;
 
     // Si la anterior estaba pendiente, se deja de seguir (ya está en INBOX).
     _stopPolling();
@@ -80,20 +86,26 @@ class UploadProvider extends ChangeNotifier {
       // Pasar una foto a Base64 lleva su tiempo: en otro hilo, la pantalla
       // no se congela mientras tanto.
       final contentBase64 = await compute(base64Encode, bytes);
+      // Si se cerró sesión mientras se preparaba la foto, no se envía: el
+      // token ya sería el del cliente siguiente.
+      if (attempt != _attempt) return;
       final result = await _repository.uploadInvoice(
         fileName: fileName,
         // La validación ya ha comprobado el tipo antes de llegar aquí.
         mimeType: mimeTypeFor(fileName)!,
         contentBase64: contentBase64,
       );
+      if (attempt != _attempt) return;
 
       _phase = UploadPhase.pending;
       _message = _pendingToProcess;
       notifyListeners();
       _startPolling(result.uploadId);
     } on ApiException catch (e) {
+      if (attempt != _attempt) return;
       _fail(_errorMessage(e));
     } on AuthException catch (e) {
+      if (attempt != _attempt) return;
       _fail(e.message);
     }
   }
@@ -215,5 +227,15 @@ class UploadProvider extends ChangeNotifier {
   void dispose() {
     _stopPolling();
     super.dispose();
+  }
+
+  /// Al cerrar sesión: deja de seguir la subida, abandona la que se esté
+  /// enviando (ver [_attempt]) y quita el aviso.
+  void clear() {
+    _attempt++;
+    _stopPolling();
+    _phase = UploadPhase.idle;
+    _message = null;
+    notifyListeners();
   }
 }

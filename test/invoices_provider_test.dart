@@ -213,5 +213,35 @@ void main() {
       expect(provider.items.map((i) => i.id).toList(), itemsAfterSecond);
       expect(provider.items.first.id, contains('prov'));
     });
+
+    test('clear vacía la lista y quita filtro y búsqueda', () async {
+      final provider = InvoicesProvider(FakeInvoiceRepository());
+      await provider.setFilter(InvoiceFilter.emitidas);
+      await provider.setSearch('acme');
+
+      provider.clear();
+
+      expect(provider.state, InvoicesState.loading);
+      expect(provider.items, isEmpty);
+      expect(provider.total, 0);
+      expect(provider.filter, InvoiceFilter.todas);
+      expect(provider.search, '');
+      expect(provider.errorMessage, isNull);
+    });
+
+    test('una respuesta que llega después de clear se descarta', () async {
+      final repository = FakeInvoiceRepository();
+      final gate = Completer<void>();
+      repository.beforeAnswer = () => gate.future;
+      final provider = InvoicesProvider(repository);
+      final slowLoad = provider.load();
+
+      provider.clear();
+      gate.complete();
+      await slowLoad;
+
+      expect(provider.items, isEmpty);
+      expect(provider.state, InvoicesState.loading);
+    });
   });
 }

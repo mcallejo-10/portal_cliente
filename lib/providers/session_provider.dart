@@ -11,7 +11,15 @@ enum SessionStatus { loading, signedOut, pendingInvite, active, blocked, error }
 class SessionProvider extends ChangeNotifier {
   final AuthRepository _authRepository;
   final ProfileRepository _profileRepository;
-  SessionProvider(this._authRepository, this._profileRepository);
+  SessionProvider(
+    this._authRepository,
+    this._profileRepository, {
+    this.onSignedOut,
+  });
+
+  /// Se llama cada vez que la sesión se cierra, sea por el botón o por un
+  /// token que ya no vale. En main.dart vacía los demás providers.
+  final VoidCallback? onSignedOut;
 
   SessionStatus _status = SessionStatus.loading;
   PortalProfile? _profile;
@@ -38,7 +46,7 @@ class SessionProvider extends ChangeNotifier {
           // El ApiClient ya reintentó con token nuevo y sigue fallando:
           // la sesión de Firebase no vale. Volver al login.
           await _authRepository.signOut();
-          _status = SessionStatus.signedOut;
+          _setSignedOut();
         default:
           // networkError, timeout, internalError, rateLimited...
           _errorMessage = e.message;
@@ -79,10 +87,17 @@ class SessionProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _authRepository.signOut();
+    _setSignedOut();
+    notifyListeners();
+  }
+
+  /// Un solo sitio para "la sesión se ha cerrado": borra los datos del
+  /// cliente y avisa para que se vacíe todo lo demás.
+  void _setSignedOut() {
     _profile = null;
     _errorMessage = null;
     _status = SessionStatus.signedOut;
-    notifyListeners();
+    onSignedOut?.call();
   }
 
   Future<void> submitInviteCode(String code) async {
