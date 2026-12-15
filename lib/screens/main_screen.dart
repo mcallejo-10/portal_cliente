@@ -98,6 +98,7 @@ class MainScreenState extends State<MainScreen> {
           _VatCard(
             confirmed: dashboard.confirmed,
             provisional: dashboard.provisional,
+            quarterLabel: dashboard.period.quarterLabel,
           ),
           const SizedBox(height: AppStyles.spacing16),
           _CloseCard(period: dashboard.period),
@@ -339,19 +340,33 @@ class _NonEurWarning extends StatelessWidget {
   }
 }
 
-/// Tarjeta principal: IVA del trimestre con las facturas revisadas, y aparte
-/// lo que está pendiente de revisión. No suma nada: muestra lo que da la API.
+/// Tarjeta principal: IVA estimado del trimestre. Suma las facturas revisadas
+/// y las pendientes, para que una factura subida se note enseguida; la barra
+/// muestra qué parte del IVA repercutido cubre el soportado.
 class _VatCard extends StatelessWidget {
-  const _VatCard({required this.confirmed, required this.provisional});
+  const _VatCard({
+    required this.confirmed,
+    required this.provisional,
+    required this.quarterLabel,
+  });
 
   final DashboardTotals confirmed;
   final DashboardTotals provisional;
+  final String quarterLabel;
 
   @override
   Widget build(BuildContext context) {
     // Texto y color dependen del signo; se calculan antes del return porque
     // dentro de un widget solo caben expresiones, no un if con llaves.
-    final toPay = confirmed.vatBalance >= 0;
+    final output = confirmed.outputVat + provisional.outputVat;
+    final deductible = confirmed.deductibleVat + provisional.deductibleVat;
+    final balance = output - deductible;
+    // Sin IVA repercutido no se puede dividir: si hay gastos, está todo cubierto.
+    final covered = output > 0
+        ? (deductible / output).clamp(0.0, 1.0)
+        : (deductible > 0 ? 1.0 : 0.0);
+
+    final toPay = balance >= 0;
     final balanceLabel = toPay ? 'A ingresar' : 'A compensar';
     final balanceColor = toPay
         ? AppStyles.warningColor
@@ -363,26 +378,66 @@ class _VatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('IVA del trimestre', style: AppStyles.headingSmall),
+            Row(
+              children: [
+                const Icon(
+                  Icons.pie_chart_outline,
+                  size: AppStyles.iconInCircleSize,
+                  color: AppStyles.primaryColor,
+                ),
+                const SizedBox(width: AppStyles.spacing8),
+                // El título se corta con "…" si no cabe; el % se ve entero.
+                Expanded(
+                  child: Text(
+                    'Deducción estimada $quarterLabel',
+                    style: AppStyles.titleSmall,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacing8),
+                Text(
+                  '${(covered * 100).round()} % cubierto',
+                  style: AppStyles.successStyle,
+                ),
+              ],
+            ),
             const SizedBox(height: AppStyles.spacing12),
-            _AmountRow(label: 'Repercutido', amount: confirmed.outputVat),
-            const SizedBox(height: AppStyles.spacing4),
-            _AmountRow(label: 'Soportado', amount: confirmed.deductibleVat),
-            const Divider(height: AppStyles.spacing24),
+            LinearProgressIndicator(
+              value: covered,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+              color: AppStyles.primaryColor,
+              backgroundColor: AppStyles.primaryColor.withValues(alpha: 0.12),
+            ),
+
+            AppStyles.smallSeparator,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Repercutido $output €',
+                    style: AppStyles.bodySmall,
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacing16),
+                Expanded(
+                  child: Text(
+                    'Soportado $deductible €',
+                    textAlign: TextAlign.end,
+                    style: AppStyles.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            AppStyles.mediumSeparator,
             _AmountRow(
               label: balanceLabel,
               // En positivo: la etiqueta ya dice hacia dónde va el dinero.
-              amount: confirmed.vatBalance.abs(),
-              style: AppStyles.headingMedium.copyWith(color: balanceColor),
+              amount: balance.abs(),
+              style: AppStyles.headingSmall.copyWith(color: balanceColor),
             ),
-            if (provisional.invoiceCount > 0) ...[
-              const SizedBox(height: AppStyles.spacing8),
-              _PendingLine(
-                'Pendiente de revisión: '
-                '${formatMoney(provisional.vatBalance)}',
-              ),
-            ],
-            const SizedBox(height: AppStyles.spacing12),
+
             const Text(
               'Cálculo orientativo. La cifra final la confirma tu gestoría '
               'al cerrar el trimestre.',
@@ -395,13 +450,11 @@ class _VatCard extends StatelessWidget {
   }
 }
 
-/// Una fila "texto ............ importe". El texto se corta si no cabe, para
-/// que el importe se vea siempre entero.
 class _AmountRow extends StatelessWidget {
   const _AmountRow({
     required this.label,
     required this.amount,
-    this.style = AppStyles.bodyStyle,
+    this.style = AppStyles.bodySmall,
   });
 
   final String label;
@@ -410,9 +463,8 @@ class _AmountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Cada lado puede usar hasta la mitad: el texto se corta con "…" y el
-    // importe se encoge (FittedBox) si no cabe, pero siempre se ve entero.
     return Row(
+      mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
@@ -422,7 +474,7 @@ class _AmountRow extends StatelessWidget {
         Flexible(
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
+
             child: Text(formatMoney(amount), style: style),
           ),
         ),
@@ -463,45 +515,49 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (quarterLabel.isNotEmpty) ...[
-          Chip(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.circle,
-                  size: 8,
-                  color: AppStyles.primaryColor,
-                ),
-                const SizedBox(width: AppStyles.spacing8),
-                Flexible(
-                  child: Text(
-                    'Trimestre $quarterLabel',
-                    style: AppStyles.chipStyle,
-                    overflow: TextOverflow.ellipsis,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacing8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (quarterLabel.isNotEmpty) ...[
+            Chip(
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.circle,
+                    size: 8,
+                    color: AppStyles.primaryColor,
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppStyles.spacing8),
+                  Flexible(
+                    child: Text(
+                      'Trimestre $quarterLabel',
+                      style: AppStyles.chipStyle,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: AppStyles.backgroundChip,
+              side: AppStyles.chipBorderSide,
+              padding: AppStyles.chipPadding,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppStyles.chipBorderRadius,
+              ),
+              // El chip no se toca: sin el hueco extra de 48 px para el dedo.
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            backgroundColor: AppStyles.backgroundChip,
-            side: AppStyles.chipBorderSide,
-            padding: AppStyles.chipPadding,
-            shape: const RoundedRectangleBorder(
-              borderRadius: AppStyles.chipBorderRadius,
-            ),
-            // El chip no se toca: sin el hueco extra de 48 px para el dedo.
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            const SizedBox(height: AppStyles.spacing8),
+          ],
+          Text(
+            name.isEmpty ? 'Hola' : 'Hola, ${formatName(name)}',
+            style: AppStyles.subheadingStyle,
           ),
-          const SizedBox(height: AppStyles.spacing8),
         ],
-        Text(
-          name.isEmpty ? 'Hola' : 'Hola, ${formatName(name)}',
-          style: AppStyles.subheadingStyle,
-        ),
-      ],
+      ),
     );
   }
 }

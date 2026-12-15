@@ -223,6 +223,22 @@ class AppStyles {
     height: 1.4,
     color: primaryColor,
   );
+  static const TextStyle successStyle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 10,
+    fontWeight: FontWeight.w700,
+    height: 1.4,
+    color: successColor,
+  );
+
+  static const TextStyle titleSmall = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 1.0,
+    textBaseline: TextBaseline.alphabetic,
+    color: textPrimary,
+  );
 
   // ==================== SEPARATORS ====================
   static final Widget tinySeparator = SizedBox(height: 4, width: 4);
@@ -339,7 +355,7 @@ class AppStyles {
     fontFamily: fontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w500,
-    height: 1.3,
+    height: 1,
     color: textPrimary,
   );
   static const EdgeInsets chipPadding = EdgeInsets.symmetric(
