@@ -3,6 +3,7 @@ import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/utils/invoice_ui.dart';
+import 'package:portal_cliente/widgets/icon_circle.dart';
 import 'package:portal_cliente/widgets/status_badge.dart';
 
 /// Tarjeta de una factura en el listado: tipo, contraparte, estado, fecha e
@@ -33,7 +34,7 @@ class InvoiceCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _TypeCircle(icon: type.icon, color: type.color),
+              IconCircle(type.icon, color: type.color),
               const SizedBox(width: AppStyles.spacing12),
               Expanded(
                 child: Column(
@@ -130,27 +131,6 @@ class InvoiceCard extends StatelessWidget {
       return 'IVA $rate% incl.';
     }
     return null;
-  }
-}
-
-/// Icono del tipo sobre un círculo del mismo color muy claro.
-class _TypeCircle extends StatelessWidget {
-  const _TypeCircle({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: AppStyles.iconCircleSize,
-      height: AppStyles.iconCircleSize,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, size: AppStyles.iconInCircleSize, color: color),
-    );
   }
 }
 

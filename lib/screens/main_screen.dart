@@ -5,6 +5,7 @@ import 'package:portal_cliente/providers/dashboard_provider.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
+import 'package:portal_cliente/widgets/icon_circle.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
 import 'package:portal_cliente/widgets/state_views.dart';
 import 'package:provider/provider.dart';
@@ -167,19 +168,7 @@ class _StatCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: AppStyles.iconCircleSize,
-                  height: AppStyles.iconCircleSize,
-                  decoration: BoxDecoration(
-                    color: AppStyles.primaryColor.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: AppStyles.iconInCircleSize,
-                    color: AppStyles.primaryColor,
-                  ),
-                ),
+                IconCircle(icon),
                 const SizedBox(width: AppStyles.spacing12),
                 Expanded(child: Text(title, style: AppStyles.headingSmall)),
               ],

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/user_model.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
+import 'package:portal_cliente/widgets/icon_circle.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
 import 'package:portal_cliente/widgets/status_badge.dart';
 import 'package:portal_cliente/widgets/user_avatar.dart';
@@ -201,7 +202,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                 title: 'Tu gestor',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const _IconCircle(Icons.mail_outline),
+                  leading: const IconCircle(Icons.mail_outline),
                   title: const Text('Escríbele a tu gestor'),
                   subtitle: Text(profile.managerEmail),
                   trailing: const Icon(Icons.chevron_right),
@@ -222,7 +223,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                   AppStyles.spacing20,
                   AppStyles.spacing12,
                 ),
-                leading: const _IconCircle(Icons.person_outline),
+                leading: const IconCircle(Icons.person_outline),
                 title: const Text('Tu cuenta', style: AppStyles.subtitleStyle),
                 subtitle: Text(profile.email, style: AppStyles.bodySmall),
                 children: [
@@ -262,7 +263,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                   horizontal: AppStyles.spacing20,
                   vertical: AppStyles.spacing8,
                 ),
-                leading: const _IconCircle(Icons.lock_outline),
+                leading: const IconCircle(Icons.lock_outline),
                 title: const Text('Cambiar contraseña'),
                 subtitle: const Text(
                   'Te enviaremos un enlace por correo electrónico',
@@ -347,30 +348,6 @@ class _ProfileSection extends StatelessWidget {
   }
 }
 
-/// Icono azul sobre un círculo azul claro, como en las filas del Figma.
-class _IconCircle extends StatelessWidget {
-  final IconData icon;
-
-  const _IconCircle(this.icon);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: AppStyles.iconCircleSize,
-      height: AppStyles.iconCircleSize,
-      decoration: const BoxDecoration(
-        color: AppStyles.iconBackground,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        icon,
-        size: AppStyles.iconInCircleSize,
-        color: AppStyles.iconActive,
-      ),
-    );
-  }
-}
-
 /// Fila de dato con icono, etiqueta pequeña arriba y valor debajo.
 class _InfoTile extends StatelessWidget {
   final IconData icon;
@@ -389,7 +366,7 @@ class _InfoTile extends StatelessWidget {
       // Sin el padding lateral por defecto (16), para alinear con el título
       // de la tarjeta, que ya tiene el padding de la Card.
       contentPadding: EdgeInsets.zero,
-      leading: _IconCircle(icon),
+      leading: IconCircle(icon),
       title: Text(label, style: AppStyles.bodySmall),
       subtitle: Text(value, style: AppStyles.bodyStyle),
     );
