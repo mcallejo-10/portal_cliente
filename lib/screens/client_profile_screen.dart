@@ -22,6 +22,7 @@ class ClientProfileScreen extends StatefulWidget {
 class ClientProfileScreenState extends State<ClientProfileScreen> {
   bool _signingOut = false;
   bool _sendingReset = false;
+  bool _accountExpanded = false;
 
   Future<void> logOut() async {
     final confirm = await showDialog<bool>(
@@ -211,21 +212,24 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
               AppStyles.mediumSeparator,
             ],
-            _SectionCard(
+            _ProfileSection(
+              title: 'Tu cuenta',
               child: ExpansionTile(
                 // Sin las líneas que ExpansionTile dibuja al abrirse.
                 shape: const Border(),
                 collapsedShape: const Border(),
-                tilePadding: AppStyles.cardContentPadding,
-                childrenPadding: const EdgeInsets.fromLTRB(
-                  AppStyles.spacing20,
-                  0,
-                  AppStyles.spacing20,
-                  AppStyles.spacing12,
-                ),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
                 leading: const IconCircle(Icons.person_outline),
-                title: const Text('Tu cuenta', style: AppStyles.subtitleStyle),
-                subtitle: Text(profile.email, style: AppStyles.bodySmall),
+                // Flecha como la de las otras cards; gira hacia abajo al abrir.
+                onExpansionChanged: (expanded) =>
+                    setState(() => _accountExpanded = expanded),
+                trailing: AnimatedRotation(
+                  turns: _accountExpanded ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(Icons.chevron_right),
+                ),
+                title: const Text('Consulta los datos de tu cuenta'),
                 children: [
                   _InfoTile(
                     icon: Icons.mail_outline,
@@ -257,15 +261,12 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
             ),
             AppStyles.mediumSeparator,
-            _SectionCard(
+            _ProfileSection(
+              title: 'Cambiar contraseña',
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppStyles.spacing20,
-                  vertical: AppStyles.spacing8,
-                ),
+                contentPadding: EdgeInsets.zero,
                 leading: const IconCircle(Icons.lock_outline),
-                title: const Text('Cambiar contraseña'),
-                subtitle: const Text(
+                title: const Text(
                   'Te enviaremos un enlace por correo electrónico',
                 ),
                 trailing: _sendingReset
@@ -280,7 +281,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                     : () => _changePassword(profile.email),
               ),
             ),
-            AppStyles.bigSeparator,
+            AppStyles.mediumSeparator,
             SizedBox(
               height: AppStyles.buttonHeight,
               child: FilledButton.icon(
@@ -332,13 +333,13 @@ class _ProfileSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SectionCard(
       child: Padding(
-        padding: AppStyles.cardContentPadding,
+        padding: AppStyles.smallCardContentPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (title != null) ...[
-              Text(title!, style: AppStyles.subtitleStyle),
-              AppStyles.smallSeparator,
+              Text(title!, style: AppStyles.labelStyle),
+              AppStyles.tinySeparator,
             ],
             child,
           ],

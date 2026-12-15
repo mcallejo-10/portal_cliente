@@ -311,6 +311,11 @@ class AppStyles {
   static const double cardElevation = 1;
   static const Color cardShadowColor = Color(0x33000000);
   static const EdgeInsets cardContentPadding = EdgeInsets.all(spacing20);
+  static const EdgeInsets smallCardContentPadding = EdgeInsets.symmetric(
+    horizontal: spacing20,
+    vertical: spacing12,
+  );
+
   static const RoundedRectangleBorder cardShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(cardBorderRadius)),
   );
