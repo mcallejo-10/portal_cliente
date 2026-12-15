@@ -57,10 +57,6 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => DashboardProvider(dashboardRepository),
         ),
-        // Dentro del MultiProvider cada provider solo ve los que tiene encima.
-        // Upload va después de Invoices y Dashboard porque onFinished recarga
-        // los dos; Session va la última porque al cerrar sesión los vacía
-        // todos.
         ChangeNotifierProvider(
           create: (context) => UploadProvider(
             invoiceRepository,
@@ -94,6 +90,7 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       theme: AppStyles.appTheme,
       home: const AuthGate(),
       locale: const Locale('es', 'ES'),
