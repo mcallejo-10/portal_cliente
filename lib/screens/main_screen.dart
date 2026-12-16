@@ -66,17 +66,8 @@ class MainScreenState extends State<MainScreen> {
     final nonEurCount =
         dashboard.confirmed.nonEurCount + dashboard.provisional.nonEurCount;
 
-    // Textos de pendientes para las tarjetas pequeñas: null si no hay nada.
+    final reviewedCount = dashboard.confirmed.invoiceCount;
     final pendingCount = dashboard.provisional.invoiceCount;
-    final pendingInvoices = pendingCount == 0
-        ? null
-        : pendingCount == 1
-        ? '1 pendiente'
-        : '$pendingCount pendientes';
-
-    final pendingExpenses = dashboard.provisional.expenses != 0
-        ? '${formatMoney(dashboard.provisional.expenses)} pendiente'
-        : null;
 
     return RefreshIndicator(
       onRefresh: provider.refresh,
@@ -111,20 +102,41 @@ class MainScreenState extends State<MainScreen> {
                 Expanded(
                   child: _StatCard(
                     icon: Icons.receipt_long,
-                    title: 'Facturas',
-                    value: '${dashboard.confirmed.invoiceCount}',
-                    caption: 'revisadas',
-                    pending: pendingInvoices,
+                    title: 'Facturas subidas',
+                    subtitle: 'Este trimestre',
+                    trailing: Text(
+                      '${reviewedCount + pendingCount}',
+                      style: AppStyles.headingMedium.copyWith(
+                        color: AppStyles.primaryColor,
+                      ),
+                    ),
+                    child: _InvoiceProgress(
+                      reviewed: reviewedCount,
+                      pending: pendingCount,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppStyles.spacing8),
                 Expanded(
                   child: _StatCard(
                     icon: Icons.payments,
-                    title: 'Gastos',
-                    value: formatMoney(dashboard.confirmed.expenses),
-                    caption: 'sin IVA',
-                    pending: pendingExpenses,
+                    title: 'Gastos trimestre',
+                    subtitle: 'Revisados, sin IVA',
+                    trailing: Icon(
+                      Icons.timeline,
+                      color: AppStyles.primaryColor,
+                      size: AppStyles.iconSize,
+                    ),
+                    child:
+                        // Si el importe no cabe, se encoge en vez de desbordarse.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            formatMoney(dashboard.confirmed.expenses),
+                            style: AppStyles.headingMedium,
+                          ),
+                        ),
                   ),
                 ),
               ],
@@ -136,26 +148,26 @@ class MainScreenState extends State<MainScreen> {
   }
 }
 
-/// Tarjeta pequeña: un dato del trimestre (confirmado) en grande y, si hay,
-/// lo pendiente de revisión aparte con el punto ámbar.
+/// Tarjeta pequeña del dashboard: icono y [trailing] arriba, título y
+/// subtítulo en medio, y [child] (el dato principal) abajo del todo.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
     required this.title,
-    required this.value,
-    required this.caption,
-    this.pending,
+    required this.subtitle,
+    this.trailing,
+    required this.child,
   });
 
   final IconData icon;
   final String title;
+  final String subtitle;
 
-  /// Ya formateado: '12' o '1.200,00 €'.
-  final String value;
-  final String caption;
+  /// Arriba a la derecha, junto al icono. null: no se muestra nada.
+  final Widget? trailing;
 
-  /// null: no hay nada pendiente y no se muestra la línea.
-  final String? pending;
+  /// Pie de la tarjeta: el dato principal (barra, importe...).
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -167,28 +179,80 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconCircle(icon),
-                const SizedBox(width: AppStyles.spacing12),
-                Expanded(child: Text(title, style: AppStyles.headingSmall)),
-              ],
-            ),
+            Row(children: [IconCircle(icon), const Spacer(), ?trailing]),
             const SizedBox(height: AppStyles.spacing12),
-            // Si el importe no cabe, se encoge en vez de desbordarse.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value, style: AppStyles.headingMedium),
-            ),
-            Text(caption, style: AppStyles.captionStyle),
-            if (pending != null) ...[
-              const SizedBox(height: AppStyles.spacing8),
-              _PendingLine(pending!),
-            ],
+            Text(title, style: AppStyles.headingSmall),
+            Text(subtitle, style: AppStyles.captionStyle),
+            const SizedBox(height: AppStyles.spacing12),
+            // Empuja el pie hacia abajo: con IntrinsicHeight las dos tarjetas
+            // miden lo mismo y así sus pies quedan alineados.
+            const Spacer(),
+            child,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Leyenda (revisadas / pendientes) y barra con la proporción revisada.
+class _InvoiceProgress extends StatelessWidget {
+  const _InvoiceProgress({required this.reviewed, required this.pending});
+
+  final int reviewed;
+  final int pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = reviewed + pending;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Wrap: si no caben en una línea, la segunda baja en vez de desbordar.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppStyles.spacing8,
+          runSpacing: AppStyles.spacing4,
+          children: [
+            _LegendItem(color: AppStyles.successColor, text: '$reviewed proc.'),
+            _LegendItem(color: AppStyles.warningColor, text: '$pending pend.'),
+          ],
+        ),
+        const SizedBox(height: AppStyles.spacing8),
+        LinearProgressIndicator(
+          value: total == 0 ? 0 : reviewed / total,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(999),
+          color: AppStyles.successColor,
+          // Sin facturas la barra queda gris, no ámbar: no hay nada pendiente.
+          backgroundColor: pending == 0
+              ? AppStyles.dividerColor
+              : AppStyles.warningColor.withValues(alpha: 0.3),
+        ),
+      ],
+    );
+  }
+}
+
+/// Punto de color y texto corto, para la leyenda de la barra.
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.text});
+
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.circle, size: 8, color: color),
+        const SizedBox(width: AppStyles.spacing4),
+        Text(
+          text,
+          style: AppStyles.bodySmall.copyWith(color: AppStyles.textTertiary),
+        ),
+      ],
     );
   }
 }
@@ -251,7 +315,7 @@ class _CloseCard extends StatelessWidget {
                         TextSpan(
                           text: formatDayMonth(period.dateTo),
                           style: const TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: AppStyles.textPrimary,
                           ),
                         ),
@@ -373,6 +437,8 @@ class _VatCard extends StatelessWidget {
         : AppStyles.successColor;
 
     return Card(
+      shape: AppStyles.cardShape,
+
       child: Padding(
         padding: const EdgeInsets.all(AppStyles.spacing16),
         child: Column(
@@ -476,29 +542,6 @@ class _AmountRow extends StatelessWidget {
             fit: BoxFit.scaleDown,
 
             child: Text(formatMoney(amount), style: style),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Línea en gris con un punto ámbar: datos de facturas aún sin revisar.
-class _PendingLine extends StatelessWidget {
-  const _PendingLine(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(Icons.circle, size: 8, color: AppStyles.warningColor),
-        const SizedBox(width: AppStyles.spacing8),
-        Expanded(
-          child: Text(
-            text,
-            style: AppStyles.bodySmall.copyWith(color: AppStyles.textTertiary),
           ),
         ),
       ],
