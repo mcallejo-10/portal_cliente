@@ -25,7 +25,6 @@ class InvoiceCard extends StatelessWidget {
       shape: AppStyles.cardShape,
       elevation: AppStyles.cardElevation,
       margin: EdgeInsets.zero,
-      // Recorta el efecto de pulsación del InkWell en las esquinas.
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -63,11 +62,9 @@ class InvoiceCard extends StatelessWidget {
                     AppStyles.smallSeparator,
                     // Wrap en vez de Row: con letra grande o pantalla estrecha,
                     // el importe baja a otra línea en lugar de desbordar.
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppStyles.spacing8,
-                      runSpacing: AppStyles.spacing8,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Wrap(
                           spacing: AppStyles.spacing8,

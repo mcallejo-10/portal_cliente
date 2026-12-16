@@ -7,7 +7,7 @@ extension InvoiceStatusUi on InvoiceStatus {
     InvoiceStatus.revisado => 'Revisada',
     InvoiceStatus.revisionNeeded => 'En revisión',
     InvoiceStatus.noFactura => 'No es factura',
-    InvoiceStatus.ok => 'Procesada, pendiente de revisión',
+    InvoiceStatus.ok => 'Por validar',
     InvoiceStatus.unknown => 'Estado desconocido',
   };
 
