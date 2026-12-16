@@ -323,7 +323,7 @@ class AppStyles {
 
   // ==================== CARD STYLES ====================
 
-  static const double cardBorderRadius = 4;
+  static const double cardBorderRadius = 6;
   static const double cardElevation = 1;
   static const Color cardShadowColor = Color(0x33000000);
   static const EdgeInsets cardContentPadding = EdgeInsets.all(spacing20);
