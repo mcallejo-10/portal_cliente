@@ -60,27 +60,28 @@ class InvoiceCard extends StatelessWidget {
                       _InfoChip(reference),
                     ],
                     AppStyles.smallSeparator,
-                    // Wrap en vez de Row: con letra grande o pantalla estrecha,
-                    // el importe baja a otra línea en lugar de desbordar.
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Wrap(
-                          spacing: AppStyles.spacing8,
-                          runSpacing: AppStyles.spacing4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            StatusBadge(
-                              label: invoice.status.label,
-                              color: invoice.status.color,
-                            ),
-                            Text(
-                              formatDate(invoice.issueDate),
-                              style: AppStyles.bodySmall,
-                            ),
-                          ],
+                        Flexible(
+                          child: Wrap(
+                            spacing: AppStyles.spacing8,
+                            runSpacing: AppStyles.spacing4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              StatusBadge(
+                                label: invoice.status.label,
+                                color: invoice.status.color,
+                              ),
+                              Text(
+                                formatDate(invoice.issueDate),
+                                style: AppStyles.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
+                        SizedBox(width: AppStyles.spacing8),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
