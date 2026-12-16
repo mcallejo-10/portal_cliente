@@ -482,14 +482,14 @@ class _VatCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Repercutido $output €',
+                    'Repercutido ${formatMoney(output)}',
                     style: AppStyles.bodySmall,
                   ),
                 ),
                 const SizedBox(width: AppStyles.spacing16),
                 Expanded(
                   child: Text(
-                    'Soportado $deductible €',
+                    'Soportado ${formatMoney(deductible)}',
                     textAlign: TextAlign.end,
                     style: AppStyles.bodySmall,
                   ),
