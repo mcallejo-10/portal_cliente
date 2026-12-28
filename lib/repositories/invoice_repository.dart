@@ -10,6 +10,10 @@ abstract class InvoiceRepository {
     String? dateTo,
   });
 
+  /// Detalle de una factura. Lanza `NOT_FOUND` si no existe o es de otro
+  /// cliente.
+  Future<InvoiceDetail> getInvoice(String invoiceId);
+
   /// Sube un archivo ya codificado en Base64 (la codificación se hace fuera del
   /// hilo principal, en quien llama). Puede lanzar `DUPLICATE`, `FILE_TOO_LARGE`,
   /// `UNSUPPORTED_MEDIA_TYPE` o `CLIENT_FOLDER_NOT_READY`.

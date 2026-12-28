@@ -112,6 +112,42 @@ void main() {
       });
     });
 
+    test('getInvoice envía invoiceId y mapea resumen y revisión', () async {
+      late Map<String, dynamic> sent;
+      final repository = ApiInvoiceRepository(
+        buildClient((request) async {
+          sent = jsonDecode(request.body) as Map<String, dynamic>;
+          return jsonResponse({
+            'ok': true,
+            'data': {
+              ...(_pageJson['items'] as List).first as Map<String, dynamic>,
+              'reviewedBy': 'gestor@example.com',
+              'reviewedAt': '2026-01-20T12:00:00+01:00',
+            },
+          });
+        }, getToken: (refresh) async => 'token'),
+      );
+
+      final detail = await repository.getInvoice('a1');
+
+      expect(sent['action'], 'getInvoice');
+      expect(sent['data'], {'invoiceId': 'a1'});
+      expect(detail.summary.id, 'a1');
+      expect(detail.summary.total, 121);
+      expect(detail.reviewedBy, 'gestor@example.com');
+      expect(detail.reviewedAt, '2026-01-20T12:00:00+01:00');
+    });
+
+    test('una factura sin revisar llega con la revisión vacía', () {
+      final detail = InvoiceDetail.fromJson(const {
+        'id': 'a1',
+        'reviewedBy': null,
+      });
+
+      expect(detail.reviewedBy, '');
+      expect(detail.reviewedAt, '');
+    });
+
     test('InvoiceFilter.apiValue coincide con el contrato', () {
       expect(InvoiceFilter.values.map((f) => f.apiValue), [
         'TODAS',

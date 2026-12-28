@@ -83,6 +83,30 @@ class InvoiceSummary {
   }
 }
 
+/// Detalle de una factura (`getInvoice`): el resumen del listado más los datos
+/// de la revisión, que llegan vacíos si todavía no se ha revisado.
+class InvoiceDetail {
+  const InvoiceDetail({
+    required this.summary,
+    required this.reviewedBy,
+    required this.reviewedAt,
+  });
+
+  final InvoiceSummary summary;
+  final String reviewedBy;
+  final String reviewedAt;
+
+  /// La API manda todos los campos en el mismo nivel, así que el resumen se
+  /// lee del mismo JSON.
+  factory InvoiceDetail.fromJson(Map<String, dynamic> json) {
+    return InvoiceDetail(
+      summary: InvoiceSummary.fromJson(json),
+      reviewedBy: json['reviewedBy'] as String? ?? '',
+      reviewedAt: json['reviewedAt'] as String? ?? '',
+    );
+  }
+}
+
 class InvoicePage {
   const InvoicePage({
     required this.items,

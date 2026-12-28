@@ -33,6 +33,10 @@ class FakeInvoiceRepository implements InvoiceRepository {
   Future<void> Function()? beforeAnswer;
 
   @override
+  Future<InvoiceDetail> getInvoice(String invoiceId) =>
+      throw UnimplementedError();
+
+  @override
   Future<InvoicePage> getInvoices({
     InvoiceFilter tipo = InvoiceFilter.todas,
     String search = '',

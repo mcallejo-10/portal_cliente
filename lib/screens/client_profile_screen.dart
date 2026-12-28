@@ -4,6 +4,7 @@ import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/widgets/icon_circle.dart';
 import 'package:portal_cliente/widgets/portal_app_bar.dart';
+import 'package:portal_cliente/widgets/section_card.dart';
 import 'package:portal_cliente/widgets/status_badge.dart';
 import 'package:portal_cliente/widgets/user_avatar.dart';
 import 'package:provider/provider.dart';
@@ -131,7 +132,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ProfileSection(
+            SectionCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -199,7 +200,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
             AppStyles.mediumSeparator,
             // Sin correo del gestor no hay a quién escribir: no se muestra.
             if (profile.managerEmail.isNotEmpty) ...[
-              _ProfileSection(
+              SectionCard(
                 title: 'Tu gestor',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -212,7 +213,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
               AppStyles.mediumSeparator,
             ],
-            _ProfileSection(
+            SectionCard(
               title: 'Tu cuenta',
               child: ExpansionTile(
                 // Sin las líneas que ExpansionTile dibuja al abrirse.
@@ -261,7 +262,7 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
               ),
             ),
             AppStyles.mediumSeparator,
-            _ProfileSection(
+            SectionCard(
               title: 'Cambiar contraseña',
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -297,51 +298,6 @@ class ClientProfileScreenState extends State<ClientProfileScreen> {
                 style: AppStyles.logOutButtonStyle,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Tarjeta blanca de la pantalla de perfil (forma, sombra y sin margen).
-class _SectionCard extends StatelessWidget {
-  final Widget child;
-
-  const _SectionCard({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      shape: AppStyles.cardShape,
-      elevation: AppStyles.cardElevation,
-      margin: EdgeInsets.zero,
-      // Recorta el efecto de pulsación del ExpansionTile en las esquinas.
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    );
-  }
-}
-
-class _ProfileSection extends StatelessWidget {
-  final String? title;
-  final Widget child;
-
-  const _ProfileSection({this.title, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return _SectionCard(
-      child: Padding(
-        padding: AppStyles.smallCardContentPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (title != null) ...[
-              Text(title!, style: AppStyles.labelStyle),
-              AppStyles.tinySeparator,
-            ],
-            child,
           ],
         ),
       ),

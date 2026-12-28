@@ -18,6 +18,17 @@ extension InvoiceStatusUi on InvoiceStatus {
     InvoiceStatus.ok => AppStyles.infoColor,
     InvoiceStatus.unknown => AppStyles.unknownColor,
   };
+
+  /// Qué significa el estado para el cliente. Se muestra en el detalle.
+  String? get description => switch (this) {
+    InvoiceStatus.revisado => 'Tu gestor ha comprobado los datos.',
+    InvoiceStatus.revisionNeeded =>
+      'Tu gestor tiene que revisar los datos. Pueden cambiar.',
+    InvoiceStatus.noFactura => 'Este documento no cuenta como factura.',
+    InvoiceStatus.ok =>
+      'Pendiente de que tu gestor valide los datos. Pueden cambiar.',
+    InvoiceStatus.unknown => null,
+  };
 }
 
 /// Texto, icono y color del tipo de factura (emitida, recibida, ticket).
@@ -27,6 +38,13 @@ extension InvoiceTypeUi on InvoiceType {
     InvoiceType.recibida => 'Recibida',
     InvoiceType.ticket => 'Ticket',
     InvoiceType.unknown => 'Factura',
+  };
+
+  /// Quién es la otra parte: a quién se factura o quién nos factura.
+  String get counterpartyLabel => switch (this) {
+    InvoiceType.emitida => 'Cliente',
+    InvoiceType.recibida || InvoiceType.ticket => 'Proveedor',
+    InvoiceType.unknown => 'Cliente o proveedor',
   };
 
   IconData get icon => switch (this) {

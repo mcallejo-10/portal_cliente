@@ -33,6 +33,15 @@ class ApiInvoiceRepository extends InvoiceRepository {
   }
 
   @override
+  Future<InvoiceDetail> getInvoice(String invoiceId) {
+    return _client.post(
+      'getInvoice',
+      data: {'invoiceId': invoiceId},
+      fromData: (d) => InvoiceDetail.fromJson(d as Map<String, dynamic>),
+    );
+  }
+
+  @override
   Future<UploadResult> uploadInvoice({
     required String fileName,
     required String mimeType,

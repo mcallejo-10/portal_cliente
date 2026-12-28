@@ -17,6 +17,7 @@ import 'package:portal_cliente/repositories/api_dashboard_repository.dart';
 import 'package:portal_cliente/repositories/api_invoice_repository.dart';
 import 'package:portal_cliente/repositories/api_profile_repository.dart';
 import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
+import 'package:portal_cliente/repositories/invoice_repository.dart';
 import 'package:portal_cliente/screens/auth_gate.dart';
 import 'package:portal_cliente/services/api_client.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
@@ -51,6 +52,8 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        // Para el detalle de factura, que pide sus datos sin un ChangeNotifier.
+        Provider<InvoiceRepository>.value(value: invoiceRepository),
         ChangeNotifierProvider(
           create: (_) => InvoicesProvider(invoiceRepository),
         ),
