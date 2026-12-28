@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/providers/session_provider.dart';
 import 'package:portal_cliente/services/api_exception.dart';
+import 'package:portal_cliente/services/auth_exception.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/widgets/auth_layout.dart';
 import 'package:provider/provider.dart';
@@ -95,6 +96,10 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(_messageFor(e));
+    } on AuthException catch (e) {
+      // Puede saltar al pedir el token (por ejemplo, sin red).
+      if (!mounted) return;
+      _showMessage(e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }

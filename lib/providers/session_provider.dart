@@ -25,15 +25,24 @@ class SessionProvider extends ChangeNotifier {
   PortalProfile? _profile;
   String? _errorMessage;
 
+  /// Número de la sesión en curso. Sube al cerrarla: si al volver de un
+  /// `await` ya no coincide, la respuesta es de una sesión anterior y se
+  /// descarta. Sin esto, una respuesta tardía volvería a abrir la sesión.
+  int _sessionId = 0;
+
   SessionStatus get status => _status;
   PortalProfile? get profile => _profile;
   String? get errorMessage => _errorMessage;
 
   Future<void> _loadProfile() async {
+    final sessionId = _sessionId;
     try {
-      _profile = await _profileRepository.getProfile();
+      final profile = await _profileRepository.getProfile();
+      if (sessionId != _sessionId) return;
+      _profile = profile;
       _status = SessionStatus.active;
     } on ApiException catch (e) {
+      if (sessionId != _sessionId) return;
       switch (e.error.code) {
         case ApiErrorCode.accountPending:
           _status = SessionStatus.pendingInvite;
@@ -45,7 +54,12 @@ class SessionProvider extends ChangeNotifier {
         case ApiErrorCode.authExpired:
           // El ApiClient ya reintentó con token nuevo y sigue fallando:
           // la sesión de Firebase no vale. Volver al login.
-          await _authRepository.signOut();
+          try {
+            await _authRepository.signOut();
+          } on AuthException {
+            // Aunque Firebase falle, la sesión ya no sirve: se sale igual.
+            // Si no, la app se quedaría en la pantalla de carga.
+          }
           _setSignedOut();
         default:
           // networkError, timeout, internalError, rateLimited...
@@ -54,6 +68,7 @@ class SessionProvider extends ChangeNotifier {
       }
     } on AuthException catch (e) {
       // Puede saltar al pedir el token (por ejemplo, sin red).
+      if (sessionId != _sessionId) return;
       _errorMessage = e.message;
       _status = SessionStatus.error;
     }
@@ -94,6 +109,7 @@ class SessionProvider extends ChangeNotifier {
   /// Un solo sitio para "la sesión se ha cerrado": borra los datos del
   /// cliente y avisa para que se vacíe todo lo demás.
   void _setSignedOut() {
+    _sessionId++;
     _profile = null;
     _errorMessage = null;
     _status = SessionStatus.signedOut;
@@ -101,7 +117,11 @@ class SessionProvider extends ChangeNotifier {
   }
 
   Future<void> submitInviteCode(String code) async {
-    _profile = await _profileRepository.registerClient(code);
+    final sessionId = _sessionId;
+    final profile = await _profileRepository.registerClient(code);
+    // Ha pulsado "Usar otra cuenta" mientras se activaba el código.
+    if (sessionId != _sessionId) return;
+    _profile = profile;
     _status = SessionStatus.active;
     notifyListeners();
   }
