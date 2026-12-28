@@ -12,7 +12,7 @@ Es el proyecto final del curso de Flutter. La entrega es un APK de Android, prob
 - **Inicio (dashboard):** trimestre en curso, IVA repercutido, soportado y saldo (orientativo), días para el cierre y el plazo de presentación, y número de facturas y gastos. Se distingue lo confirmado de lo que está pendiente de revisión.
 - **Documentos:** listado paginado de facturas con filtro por tipo (Todas, Emitidas, Recibidas, Tickets) y recarga deslizando hacia abajo.
 - **Detalle de factura:** importe total, estado de la revisión, cliente o proveedor y desglose (base, IVA, retención de IRPF). El documento original se puede ver: las fotos, dentro de la app; el PDF, con el visor del móvil.
-- **Subida de facturas:** con la cámara o desde la galería. Antes de enviar, se comprime la foto y se comprueban el tipo y el tamaño. Después, la app consulta el estado del procesado hasta que termina.
+- **Subida de facturas:** con la cámara, desde la galería o en PDF. Antes de enviar, se comprimen las fotos y se comprueban el tipo y el tamaño. Después, la app consulta el estado del procesado hasta que termina.
 - **Perfil:** datos del cliente, contacto con el gestor por correo, cambio de contraseña y cierre de sesión.
 
 ## Arquitectura
@@ -105,7 +105,7 @@ El APK queda en `build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Fuera del alcance de esta entrega
 
-- Subida de PDF y de varias facturas a la vez.
+- Subida de varias facturas a la vez.
 - iOS: faltan los permisos de cámara y galería en `Info.plist`.
 - Chat con el gestor y notificaciones push.
 

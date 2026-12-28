@@ -12,12 +12,12 @@ import 'package:portal_cliente/utils/upload_validation.dart';
 /// En qué punto está la subida, visto desde la app. No confundir con
 /// [UploadState], que es el estado que devuelve el servidor.
 ///
-/// - [uploading]: la app está enviando la foto (segundos). Bloquea el botón +.
-/// - [pending]: la foto ya está en INBOX y esperamos a FacturIA (de minutos a
+/// - [uploading]: la app está enviando el archivo (segundos). Bloquea el botón +.
+/// - [pending]: el archivo ya está en INBOX y esperamos a FacturIA (de minutos a
 ///   horas). La app no trabaja: no bloquea nada.
 enum UploadPhase { idle, uploading, pending, done, failed }
 
-/// Sube una foto de factura y sigue su procesado hasta que termina.
+/// Sube una factura (foto o PDF) y sigue su procesado hasta que termina.
 ///
 /// Sigue una sola subida: si se sube otra mientras la anterior está pendiente,
 /// se deja de seguir la anterior (no se pierde: ya está en INBOX y saldrá en
@@ -65,14 +65,14 @@ class UploadProvider extends ChangeNotifier {
   UploadPhase get phase => _phase;
   String? get message => _message;
 
-  /// Solo mientras se envía la foto: esperar a FacturIA no bloquea.
+  /// Solo mientras se envía el archivo: esperar a FacturIA no bloquea.
   bool get isBusy => _phase == UploadPhase.uploading;
 
   Future<void> upload({
     required String fileName,
     required Uint8List bytes,
   }) async {
-    if (isBusy) return; // No se envían dos fotos a la vez.
+    if (isBusy) return; // No se envían dos archivos a la vez.
     final attempt = ++_attempt;
 
     // Si la anterior estaba pendiente, se deja de seguir (ya está en INBOX).
@@ -83,10 +83,10 @@ class UploadProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Pasar una foto a Base64 lleva su tiempo: en otro hilo, la pantalla
+      // Pasar un archivo a Base64 lleva su tiempo: en otro hilo, la pantalla
       // no se congela mientras tanto.
       final contentBase64 = await compute(base64Encode, bytes);
-      // Si se cerró sesión mientras se preparaba la foto, no se envía: el
+      // Si se cerró sesión mientras se preparaba el archivo, no se envía: el
       // token ya sería el del cliente siguiente.
       if (attempt != _attempt) return;
       final result = await _repository.uploadInvoice(
@@ -202,9 +202,9 @@ class UploadProvider extends ChangeNotifier {
   String _errorMessage(ApiException e) {
     return switch (e.error.code) {
       ApiErrorCode.duplicate => 'Esta factura ya estaba subida',
-      ApiErrorCode.fileTooLarge => 'La foto supera los 10 MB',
+      ApiErrorCode.fileTooLarge => 'El archivo supera los 10 MB',
       ApiErrorCode.unsupportedMediaType =>
-        'Solo se pueden subir fotos JPG o PNG',
+        'Solo se pueden subir archivos PDF, JPG o PNG',
       ApiErrorCode.clientFolderNotReady =>
         'Tu carpeta aún no está preparada. Contacta con la gestoría',
       ApiErrorCode.timeout || ApiErrorCode.networkError =>
@@ -213,7 +213,7 @@ class UploadProvider extends ChangeNotifier {
     };
   }
 
-  /// Cierra el aviso de la pantalla. Mientras se envía la foto no hace nada;
+  /// Cierra el aviso de la pantalla. Mientras se envía el archivo no hace nada;
   /// si está pendiente, deja de seguirla (la factura ya está en INBOX).
   void reset() {
     if (isBusy) return;

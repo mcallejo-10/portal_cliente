@@ -430,7 +430,7 @@ La entrega del curso es un APK de Android, probado en un Samsung A50. Lo que que
 
 - **iOS:** añadir los permisos de la cámara y de la fototeca en `ios/Runner/Info.plist` (`NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription`, con un texto que explique para qué se usan). Sin ellos, la app se cierra al abrir la cámara. Probar login, invitación, listado y subida con cámara en un iPhone real (la cámara no funciona en el simulador de iOS) y generar el build de iOS.
 - **Detalle de factura (A04):** hecho el 28/12/2026 (datos, desglose, revisión y ver el documento). Queda compartir, que es opcional.
-- **Subida de PDF** (`file_picker`), si no entra en la Fase 6.
+- **Subida de PDF** (`file_picker`): hecha el 28/12/2026 y probada en el A50.
 - **Varias subidas a la vez:** hoy el `UploadProvider` sigue una sola subida; si se sube otra mientras la anterior está pendiente, deja de seguir la anterior (no se pierde: está en INBOX y sale en Documentos). Pasar a una lista de subidas pendientes con un aviso tipo "2 facturas pendientes de procesar".
 - **Procesado automático en FacturIA:** hoy se lanza a mano, por eso la app pregunta cada 10 s durante 5 minutos y luego deja de esperar. Cuando sea automático, volver a consultar cada 3 s (`pollInterval` y `maxPolls` en `main.dart`).
 - **Dashboard: subida de documentos:** tarjeta en Inicio con los botones de cámara y galería de la Fase 6 (hoy solo está el + de Documentos).

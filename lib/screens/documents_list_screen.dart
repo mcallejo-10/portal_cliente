@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
@@ -99,40 +100,75 @@ class DocumentsListScreenState extends State<DocumentsListScreen> {
     );
   }
 
-  /// Botón +: elige origen, coge la foto, la valida y la sube. Cómo va la
+  /// Botón +: elige origen, coge el archivo, lo valida y lo sube. Cómo va la
   /// subida lo cuenta el UploadProvider (aviso bajo los chips).
   Future<void> _pickInvoice() async {
     final source = await showUploadSourceSheet(context);
     if (source == null) return; // Hoja cerrada sin elegir.
 
-    final XFile? file;
+    final String name;
+    final Uint8List bytes;
     try {
-      // imageQuality y maxWidth reducen la foto de varios MB a unos cientos
-      // de KB: la subida es más rápida y no choca con el límite de 10 MB.
-      file = await _picker.pickImage(
-        source: source == UploadSource.camera
-            ? ImageSource.camera
-            : ImageSource.gallery,
-        imageQuality: 75,
-        maxWidth: 2000,
-      );
-    } on PlatformException {
-      // Por ejemplo, si se deniega el acceso a la cámara.
-      _showMessage('No se ha podido abrir la cámara o la galería');
-      return;
-    }
-    if (file == null) return; // Cámara o galería cancelada.
+      final file = await _pickFile(source);
+      if (file == null) return; // Cancelado.
 
-    // Se lee una sola vez: los bytes sirven para validar y para subir.
-    final bytes = await file.readAsBytes();
-    final error = validateUpload(file.name, bytes.length);
-    if (error != null) {
-      _showMessage(error);
+      // El tamaño se mira antes de leer: un PDF puede pesar cientos de MB y
+      // cargarlo entero en memoria cerraría la app.
+      final error = validateUpload(file.name, await file.length());
+      if (error != null) {
+        _showMessage(error);
+        return;
+      }
+      name = file.name;
+      bytes = await file.readAsBytes();
+    } on Exception {
+      // Cámara denegada, archivo que ya no existe, plugin sin instalar... Cada
+      // caso lanza un tipo distinto, y para el cliente el mensaje es el mismo.
+      _showMessage(switch (source) {
+        UploadSource.camera => 'No se ha podido abrir la cámara',
+        UploadSource.gallery => 'No se ha podido abrir la foto',
+        UploadSource.pdf => 'No se ha podido abrir el PDF',
+      });
       return;
+    } finally {
+      if (source == UploadSource.pdf) unawaited(_clearPickedCopies());
     }
     if (!mounted) return;
     // Sin await: la pantalla sigue la subida por el provider, no esperando aquí.
-    context.read<UploadProvider>().upload(fileName: file.name, bytes: bytes);
+    context.read<UploadProvider>().upload(fileName: name, bytes: bytes);
+  }
+
+  /// Los dos selectores devuelven un [XFile], así que lo que viene después no
+  /// tiene que saber de dónde sale el archivo.
+  Future<XFile?> _pickFile(UploadSource source) async {
+    switch (source) {
+      case UploadSource.camera || UploadSource.gallery:
+        // imageQuality y maxWidth reducen la foto de varios MB a unos cientos
+        // de KB: la subida es más rápida y no choca con el límite de 10 MB.
+        return _picker.pickImage(
+          source: source == UploadSource.camera
+              ? ImageSource.camera
+              : ImageSource.gallery,
+          imageQuality: 75,
+          maxWidth: 2000,
+        );
+      case UploadSource.pdf:
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: ['pdf'],
+        );
+        return file?.xFile;
+    }
+  }
+
+  /// file_picker copia el PDF elegido a la caché de la app. Una vez leído ya no
+  /// hace falta, y es mejor no dejar facturas guardadas en el móvil.
+  Future<void> _clearPickedCopies() async {
+    try {
+      await FilePicker.clearTemporaryFiles();
+    } on Exception {
+      // Android vacía la caché por su cuenta si hace falta espacio.
+    }
   }
 
   void _showMessage(String text) {
@@ -333,7 +369,7 @@ class _UploadBanner extends StatelessWidget {
   final String message;
   final VoidCallback onClose;
 
-  /// Solo mientras se envía la foto no se puede cerrar el aviso.
+  /// Solo mientras se envía el archivo no se puede cerrar el aviso.
   bool get _isUploading => phase == UploadPhase.uploading;
 
   @override

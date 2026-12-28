@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 
 /// De dónde sale la factura que se va a subir.
-enum UploadSource { camera, gallery }
+enum UploadSource { camera, gallery, pdf }
 
 /// Abre la hoja inferior para elegir el origen de la factura. Devuelve la
 /// opción elegida, o `null` si el usuario la cierra sin elegir.
@@ -42,6 +42,11 @@ class _UploadSourceSheet extends StatelessWidget {
               leading: const Icon(Icons.photo_library_outlined),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(context, UploadSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Elegir un PDF'),
+              onTap: () => Navigator.pop(context, UploadSource.pdf),
             ),
           ],
         ),

@@ -2,12 +2,12 @@
 /// en la API).
 const int maxUploadBytes = 10 * 1024 * 1024;
 
-/// Extensiones admitidas y su tipo MIME. Para admitir PDF, añadir
-/// `'pdf': 'application/pdf'`.
+/// Extensiones admitidas y su tipo MIME: los tres formatos que acepta la API.
 const Map<String, String> _mimeTypes = {
   'jpg': 'image/jpeg',
   'jpeg': 'image/jpeg',
   'png': 'image/png',
+  'pdf': 'application/pdf',
 };
 
 /// Tipo MIME según la extensión del nombre ("IMG_001.JPG" → "image/jpeg"),
@@ -22,11 +22,11 @@ String? mimeTypeFor(String filename) {
 /// Mensaje de error para el usuario, o `null` si el archivo se puede subir.
 String? validateUpload(String filename, int fileSizeInBytes) {
   if (mimeTypeFor(filename) == null) {
-    return 'Solo se pueden subir fotos JPG o PNG';
+    return 'Solo se pueden subir archivos PDF, JPG o PNG';
   }
   if (fileSizeInBytes == 0) return 'El archivo está vacío';
   if (fileSizeInBytes > maxUploadBytes) {
-    return 'La foto supera los ${maxUploadBytes ~/ (1024 * 1024)} MB';
+    return 'El archivo supera los ${maxUploadBytes ~/ (1024 * 1024)} MB';
   }
   return null;
 }

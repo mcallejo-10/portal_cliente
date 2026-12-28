@@ -214,8 +214,9 @@ void main() {
   group('errores al subir', () {
     final cases = {
       ApiErrorCode.duplicate: 'Esta factura ya estaba subida',
-      ApiErrorCode.fileTooLarge: 'La foto supera los 10 MB',
-      ApiErrorCode.unsupportedMediaType: 'Solo se pueden subir fotos JPG o PNG',
+      ApiErrorCode.fileTooLarge: 'El archivo supera los 10 MB',
+      ApiErrorCode.unsupportedMediaType:
+          'Solo se pueden subir archivos PDF, JPG o PNG',
       ApiErrorCode.clientFolderNotReady:
           'Tu carpeta aún no está preparada. Contacta con la gestoría',
       ApiErrorCode.timeout: 'No se ha podido subir. Comprueba la conexión',
