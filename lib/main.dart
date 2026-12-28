@@ -20,6 +20,7 @@ import 'package:portal_cliente/repositories/firebase_auth_repository.dart';
 import 'package:portal_cliente/repositories/invoice_repository.dart';
 import 'package:portal_cliente/screens/auth_gate.dart';
 import 'package:portal_cliente/services/api_client.dart';
+import 'package:portal_cliente/services/document_opener.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:provider/provider.dart';
 
@@ -47,6 +48,8 @@ void main() async {
   final invoiceRepository = ApiInvoiceRepository(apiClient);
   final dashboardRepository = ApiDashboardRepository(apiClient);
 
+  final documentOpener = DocumentOpener();
+
   await initializeDateFormatting('es');
 
   runApp(
@@ -54,6 +57,7 @@ void main() async {
       providers: [
         // Para el detalle de factura, que pide sus datos sin un ChangeNotifier.
         Provider<InvoiceRepository>.value(value: invoiceRepository),
+        Provider<DocumentOpener>.value(value: documentOpener),
         ChangeNotifierProvider(
           create: (_) => InvoicesProvider(invoiceRepository),
         ),
@@ -78,6 +82,7 @@ void main() async {
               context.read<InvoicesProvider>().clear();
               context.read<DashboardProvider>().clear();
               context.read<UploadProvider>().clear();
+              documentOpener.clear();
             },
           )..start(),
         ),

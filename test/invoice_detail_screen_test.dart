@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -7,8 +8,10 @@ import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/repositories/invoice_repository.dart';
 import 'package:portal_cliente/screens/invoice_detail_screen.dart';
+import 'package:portal_cliente/screens/invoice_image_screen.dart';
 import 'package:portal_cliente/services/api_exception.dart';
 import 'package:portal_cliente/services/auth_exception.dart';
+import 'package:portal_cliente/services/document_opener.dart';
 import 'package:portal_cliente/utils/formatters.dart';
 import 'package:provider/provider.dart';
 
@@ -20,6 +23,7 @@ InvoiceSummary _invoice({
   double irpf = 0,
   double total = 121,
   String currency = 'EUR',
+  bool hasPdf = true,
 }) => InvoiceSummary(
   id: 'a1',
   type: type,
@@ -32,7 +36,7 @@ InvoiceSummary _invoice({
   total: total,
   currency: currency,
   status: status,
-  hasPdf: true,
+  hasPdf: hasPdf,
 );
 
 InvoiceDetail _reviewed(InvoiceSummary summary) => InvoiceDetail(
@@ -44,7 +48,14 @@ InvoiceDetail _reviewed(InvoiceSummary summary) => InvoiceDetail(
 ApiException _apiError(ApiErrorCode code, String message) =>
     ApiException(message, ApiError(code: code, message: message));
 
-/// Repositorio falso: solo responde a `getInvoice`, con lo que diga [answer].
+InvoiceFile _file(String mimeType) => InvoiceFile(
+  fileName: 'documento',
+  mimeType: mimeType,
+  bytes: Uint8List.fromList([1, 2, 3]),
+);
+
+/// Repositorio falso: `getInvoice` responde lo que diga [answer], y
+/// `getInvoiceFile`, lo que diga [fileAnswer].
 class _FakeRepository extends Fake implements InvoiceRepository {
   _FakeRepository(this.answer);
 
@@ -56,16 +67,46 @@ class _FakeRepository extends Fake implements InvoiceRepository {
     requestedIds.add(invoiceId);
     return answer();
   }
+
+  Future<InvoiceFile> Function() fileAnswer = () async =>
+      _file('application/pdf');
+  int downloads = 0;
+
+  @override
+  Future<InvoiceFile> getInvoiceFile(String invoiceId) {
+    downloads++;
+    return fileAnswer();
+  }
+}
+
+/// No toca el disco ni abre nada: apunta qué se ha pedido abrir.
+class _FakeOpener extends Fake implements DocumentOpener {
+  OpenDocumentResult result = OpenDocumentResult.opened;
+  final List<String> openedTypes = [];
+
+  @override
+  Future<OpenDocumentResult> open({
+    required String fileName,
+    required String mimeType,
+    required Uint8List bytes,
+  }) async {
+    openedTypes.add(mimeType);
+    return result;
+  }
 }
 
 Future<void> _pump(
   WidgetTester tester,
   _FakeRepository repository,
-  InvoiceSummary invoice,
-) {
+  InvoiceSummary invoice, {
+  DocumentOpener? opener,
+}) {
   return tester.pumpWidget(
-    Provider<InvoiceRepository>.value(
-      value: repository,
+    MultiProvider(
+      providers: [
+        Provider<InvoiceRepository>.value(value: repository),
+        Provider<DocumentOpener>.value(value: opener ?? _FakeOpener()),
+      ],
       child: MaterialApp(home: InvoiceDetailScreen(invoice: invoice)),
     ),
   );
@@ -208,6 +249,110 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('Ver documento', () {
+    late _FakeRepository repository;
+    late _FakeOpener opener;
+
+    setUp(() {
+      repository = _FakeRepository(() async => _reviewed(_invoice()));
+      opener = _FakeOpener();
+    });
+
+    Future<void> openScreen(WidgetTester tester) async {
+      await _pump(tester, repository, _invoice(), opener: opener);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapButton(WidgetTester tester) async {
+      await tester.tap(find.text('Ver documento'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sin documento no hay botón', (tester) async {
+      final invoice = _invoice(hasPdf: false);
+      repository.answer = () async => _reviewed(invoice);
+      await _pump(tester, repository, invoice);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ver documento'), findsNothing);
+    });
+
+    testWidgets('el PDF se abre fuera y solo se descarga una vez', (
+      tester,
+    ) async {
+      await openScreen(tester);
+      await tapButton(tester);
+      await tapButton(tester);
+
+      expect(opener.openedTypes, ['application/pdf', 'application/pdf']);
+      expect(repository.downloads, 1);
+    });
+
+    testWidgets('la foto se abre dentro de la app', (tester) async {
+      repository.fileAnswer = () async => _file('image/jpeg');
+      await openScreen(tester);
+      await tapButton(tester);
+
+      expect(find.byType(InvoiceImageScreen), findsOneWidget);
+      expect(opener.openedTypes, isEmpty);
+    });
+
+    testWidgets('mientras descarga, el botón no responde', (tester) async {
+      final pending = Completer<InvoiceFile>();
+      repository.fileAnswer = () => pending.future;
+      await openScreen(tester);
+      await tester.tap(find.text('Ver documento'));
+      await tester.pump();
+      await tester.tap(find.text('Descargando…'));
+      await tester.pump();
+
+      expect(repository.downloads, 1);
+
+      pending.complete(_file('application/pdf'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ver documento'), findsOneWidget);
+    });
+
+    testWidgets('si se sale durante la descarga, no abre nada', (tester) async {
+      final pending = Completer<InvoiceFile>();
+      repository.fileAnswer = () => pending.future;
+      await openScreen(tester);
+      await tester.tap(find.text('Ver documento'));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+
+      pending.complete(_file('application/pdf'));
+      await tester.pumpAndSettle();
+
+      expect(opener.openedTypes, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('avisa si falla la descarga y deja reintentar', (tester) async {
+      repository.fileAnswer = () async =>
+          throw _apiError(ApiErrorCode.networkError, 'Sin conexión');
+      await openScreen(tester);
+      await tapButton(tester);
+
+      expect(find.text('Sin conexión'), findsOneWidget);
+
+      repository.fileAnswer = () async => _file('application/pdf');
+      await tapButton(tester);
+      expect(opener.openedTypes, ['application/pdf']);
+    });
+
+    testWidgets('avisa si no hay app para abrir el PDF', (tester) async {
+      opener.result = OpenDocumentResult.noApp;
+      await openScreen(tester);
+      await tapButton(tester);
+
+      expect(
+        find.text('No tienes ninguna app para abrir este documento'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('cabe en una pantalla estrecha con la letra al doble', (

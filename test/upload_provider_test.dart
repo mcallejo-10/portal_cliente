@@ -35,6 +35,10 @@ class FakeUploadRepository implements InvoiceRepository {
       throw UnimplementedError();
 
   @override
+  Future<InvoiceFile> getInvoiceFile(String invoiceId) =>
+      throw UnimplementedError();
+
+  @override
   Future<UploadResult> uploadInvoice({
     required String fileName,
     required String mimeType,

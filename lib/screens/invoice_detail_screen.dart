@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/repositories/invoice_repository.dart';
+import 'package:portal_cliente/screens/invoice_image_screen.dart';
 import 'package:portal_cliente/services/api_exception.dart';
 import 'package:portal_cliente/services/auth_exception.dart';
+import 'package:portal_cliente/services/document_opener.dart';
 import 'package:portal_cliente/styles/app_styles.dart';
 import 'package:portal_cliente/utils/formatters.dart';
 import 'package:portal_cliente/utils/invoice_ui.dart';
@@ -30,6 +32,10 @@ class InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   InvoiceDetail? _detail;
   String? _errorMessage;
   bool _notFound = false;
+
+  /// Documento ya descargado: volver a abrirlo no repite la espera.
+  InvoiceFile? _file;
+  bool _openingDocument = false;
 
   @override
   void initState() {
@@ -61,6 +67,58 @@ class InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   void _retry() {
     setState(() => _errorMessage = null);
     _fetch();
+  }
+
+  /// Descarga el documento (solo la primera vez) y lo muestra: las fotos en la
+  /// app, y el PDF con el visor del móvil.
+  Future<void> _openDocument() async {
+    setState(() => _openingDocument = true);
+    try {
+      final file = _file ??= await context
+          .read<InvoiceRepository>()
+          .getInvoiceFile(widget.invoice.id);
+      // Si se ha vuelto atrás durante la descarga, no se abre nada.
+      if (!mounted) return;
+
+      if (file.isImage) {
+        // Sin await: el botón se libera ya, no al cerrar la foto.
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => InvoiceImageScreen(bytes: file.bytes),
+          ),
+        );
+        return;
+      }
+
+      final result = await context.read<DocumentOpener>().open(
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        bytes: file.bytes,
+      );
+      switch (result) {
+        case OpenDocumentResult.opened:
+          break;
+        case OpenDocumentResult.noApp:
+          _showMessage('No tienes ninguna app para abrir este documento');
+        case OpenDocumentResult.failed:
+          _showMessage('No se ha podido abrir el documento');
+      }
+    } on ApiException catch (e) {
+      _showMessage(
+        e.error.code == ApiErrorCode.notFound
+            ? 'El documento no está disponible'
+            : e.message,
+      );
+    } on AuthException catch (e) {
+      _showMessage(e.message);
+    } finally {
+      if (mounted) setState(() => _openingDocument = false);
+    }
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
@@ -96,6 +154,13 @@ class InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           children: [
             _HeaderCard(invoice: invoice),
             AppStyles.mediumSeparator,
+            if (invoice.hasPdf) ...[
+              _DocumentButton(
+                loading: _openingDocument,
+                onPressed: _openDocument,
+              ),
+              AppStyles.mediumSeparator,
+            ],
             _ReviewCard(
               status: invoice.status,
               detail: _detail,
@@ -143,6 +208,38 @@ class _HeaderCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DocumentButton extends StatelessWidget {
+  const _DocumentButton({required this.loading, required this.onPressed});
+
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppStyles.buttonHeight),
+      child: FilledButton.icon(
+        style: AppStyles.primaryButtonStyle,
+        onPressed: loading ? null : onPressed,
+        icon: loading
+            ? const SizedBox(
+                width: AppStyles.buttonIconSize,
+                height: AppStyles.buttonIconSize,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppStyles.surfaceWhite,
+                ),
+              )
+            : const Icon(
+                Icons.description_outlined,
+                size: AppStyles.buttonIconSize,
+              ),
+        label: Text(loading ? 'Descargando…' : 'Ver documento'),
       ),
     );
   }

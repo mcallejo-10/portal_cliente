@@ -317,7 +317,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 
 > **Recortada el 9/12/2026 (decidido con el tutor):** por falta de tiempo, el detalle se queda como esqueleto. `InvoiceDetailScreen` recibe el `InvoiceSummary` del listado y muestra el nombre de la contraparte y el importe, lo justo para comprobar la navegación. Las tareas de abajo quedan pendientes y no entran en el MVP; si sobra tiempo al final, el orden para retomarlas es: datos y desglose, bloque de revisión, y por último el PDF.
 >
-> **Retomada el 28/12/2026, después de la entrega:** hechos los datos, el desglose y la revisión. Falta ver el documento.
+> **Retomada el 28/12/2026, después de la entrega:** hechos los datos, el desglose, la revisión y ver el documento. Probado en el A50.
 
 - [x] Modelo `InvoiceDetail` (los campos de `InvoiceSummary` más `reviewedBy` y `reviewedAt`) y `InvoiceRepository.getInvoice(id)`.
 - [x] `InvoiceDetailScreen` recibe el `id` y, si viene del listado, el resumen para pintar al instante mientras carga el detalle.
@@ -326,7 +326,7 @@ La pantalla con datos más sencilla: el perfil ya está cargado en la sesión.
 - [x] Bloque de contraparte: "Proveedor" si es recibida o ticket, "Cliente" si es emitida.
 - [x] Desglose: fecha, base imponible, cuota de IVA, retención de IRPF y total. Mostrar la divisa si no es EUR.
 - [x] `NOT_FOUND`: mensaje "Factura no disponible" y volver.
-- [ ] Ver el documento (si `hasPdf`): `getInvoiceFile` → `base64Decode` → guardar en la carpeta temporal → abrir con `open_filex`. Las imágenes se pueden mostrar con `Image.memory`. Indicador de carga: esta llamada es lenta.
+- [x] Ver el documento (si `hasPdf`): `getInvoiceFile` → `base64Decode` → guardar en la carpeta temporal → abrir con `open_filex`. Las imágenes se pueden mostrar con `Image.memory`. Indicador de carga: esta llamada es lenta.
 - [ ] Botón compartir **(opcional)**.
 
 **Aprendizaje Flutter:** paso de argumentos entre pantallas; `FutureBuilder` frente a provider para estado local de una pantalla; `Uint8List` y Base64; sistema de archivos con `path_provider`; app bar con botón atrás.
@@ -429,7 +429,7 @@ No recortables para que el MVP tenga sentido: Fases 0, 1, 2, el listado, el deta
 La entrega del curso es un APK de Android, probado en un Samsung A50. Lo que queda fuera de ese alcance y habrá que hacer si la app sigue adelante:
 
 - **iOS:** añadir los permisos de la cámara y de la fototeca en `ios/Runner/Info.plist` (`NSCameraUsageDescription` y `NSPhotoLibraryUsageDescription`, con un texto que explique para qué se usan). Sin ellos, la app se cierra al abrir la cámara. Probar login, invitación, listado y subida con cámara en un iPhone real (la cámara no funciona en el simulador de iOS) y generar el build de iOS.
-- **Detalle de factura (A04):** datos, desglose y revisión hechos el 28/12/2026. Falta ver el documento (PDF o foto).
+- **Detalle de factura (A04):** hecho el 28/12/2026 (datos, desglose, revisión y ver el documento). Queda compartir, que es opcional.
 - **Subida de PDF** (`file_picker`), si no entra en la Fase 6.
 - **Varias subidas a la vez:** hoy el `UploadProvider` sigue una sola subida; si se sube otra mientras la anterior está pendiente, deja de seguir la anterior (no se pierde: está en INBOX y sale en Documentos). Pasar a una lista de subidas pendientes con un aviso tipo "2 facturas pendientes de procesar".
 - **Procesado automático en FacturIA:** hoy se lanza a mano, por eso la app pregunta cada 10 s durante 5 minutos y luego deja de esperar. Cuando sea automático, volver a consultar cada 3 s (`pollInterval` y `maxPolls` en `main.dart`).

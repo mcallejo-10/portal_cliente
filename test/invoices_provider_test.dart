@@ -37,6 +37,10 @@ class FakeInvoiceRepository implements InvoiceRepository {
       throw UnimplementedError();
 
   @override
+  Future<InvoiceFile> getInvoiceFile(String invoiceId) =>
+      throw UnimplementedError();
+
+  @override
   Future<InvoicePage> getInvoices({
     InvoiceFilter tipo = InvoiceFilter.todas,
     String search = '',

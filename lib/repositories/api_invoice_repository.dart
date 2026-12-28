@@ -1,11 +1,18 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:portal_cliente/models/api_response.dart';
 import 'package:portal_cliente/models/invoice_model.dart';
 import 'package:portal_cliente/repositories/invoice_repository.dart';
 import 'package:portal_cliente/services/api_client.dart';
+import 'package:portal_cliente/services/api_exception.dart';
 
 class ApiInvoiceRepository extends InvoiceRepository {
   ApiInvoiceRepository(this._client);
 
-  static const _uploadTimeout = Duration(seconds: 90);
+  /// Para subir y descargar archivos: en Base64 pesan mucho y los 30 s de las
+  /// demás llamadas se quedan cortos.
+  static const _fileTimeout = Duration(seconds: 90);
 
   final ApiClient _client;
 
@@ -42,6 +49,33 @@ class ApiInvoiceRepository extends InvoiceRepository {
   }
 
   @override
+  Future<InvoiceFile> getInvoiceFile(String invoiceId) async {
+    final json = await _client.post(
+      'getInvoiceFile',
+      data: {'invoiceId': invoiceId},
+      timeout: _fileTimeout,
+      fromData: (d) => d as Map<String, dynamic>,
+    );
+    try {
+      return InvoiceFile(
+        fileName: json['fileName'] as String? ?? '',
+        mimeType: json['mimeType'] as String? ?? '',
+        // En otro hilo, como al subir: la pantalla no se congela.
+        bytes: await compute(
+          base64Decode,
+          json['contentBase64'] as String? ?? '',
+        ),
+      );
+    } on FormatException {
+      const message = 'El documento ha llegado dañado';
+      throw ApiException(
+        message,
+        const ApiError(code: ApiErrorCode.unknown, message: message),
+      );
+    }
+  }
+
+  @override
   Future<UploadResult> uploadInvoice({
     required String fileName,
     required String mimeType,
@@ -54,8 +88,7 @@ class ApiInvoiceRepository extends InvoiceRepository {
         'mimeType': mimeType,
         'contentBase64': contentBase64,
       },
-      // El Base64 de una foto pesa mucho: el límite de 30 s se queda corto.
-      timeout: _uploadTimeout,
+      timeout: _fileTimeout,
       fromData: (d) => UploadResult.fromJson(d as Map<String, dynamic>),
     );
   }

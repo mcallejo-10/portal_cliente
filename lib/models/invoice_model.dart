@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'api_response.dart';
 
 enum InvoiceType { emitida, recibida, ticket, unknown }
@@ -105,6 +107,23 @@ class InvoiceDetail {
       reviewedAt: json['reviewedAt'] as String? ?? '',
     );
   }
+}
+
+/// Documento original de una factura (`getInvoiceFile`): un PDF o una foto,
+/// ya decodificado del Base64 en el que viaja.
+class InvoiceFile {
+  const InvoiceFile({
+    required this.fileName,
+    required this.mimeType,
+    required this.bytes,
+  });
+
+  final String fileName;
+  final String mimeType;
+  final Uint8List bytes;
+
+  /// Los formatos que Flutter sabe pintar sin ayuda de otra app.
+  bool get isImage => mimeType == 'image/jpeg' || mimeType == 'image/png';
 }
 
 class InvoicePage {

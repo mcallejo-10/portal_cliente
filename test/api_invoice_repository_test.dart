@@ -148,6 +148,44 @@ void main() {
       expect(detail.reviewedAt, '');
     });
 
+    ApiInvoiceRepository fileRepository(
+      String contentBase64, [
+      void Function(Map<String, dynamic>)? onSent,
+    ]) => ApiInvoiceRepository(
+      buildClient((request) async {
+        onSent?.call(jsonDecode(request.body) as Map<String, dynamic>);
+        return jsonResponse({
+          'ok': true,
+          'data': {
+            'fileId': 'f-1',
+            'fileName': 'factura.pdf',
+            'mimeType': 'application/pdf',
+            'contentBase64': contentBase64,
+          },
+        });
+      }, getToken: (refresh) async => 'token'),
+    );
+
+    test('getInvoiceFile envía invoiceId y decodifica el Base64', () async {
+      late Map<String, dynamic> sent;
+      final repository = fileRepository('JVBERi0x', (body) => sent = body);
+
+      final file = await repository.getInvoiceFile('a1');
+
+      expect(sent['action'], 'getInvoiceFile');
+      expect(sent['data'], {'invoiceId': 'a1'});
+      expect(file.fileName, 'factura.pdf');
+      expect(file.isImage, isFalse);
+      expect(utf8.decode(file.bytes), '%PDF-1');
+    });
+
+    test('getInvoiceFile con un Base64 roto lanza ApiException', () {
+      expect(
+        fileRepository('no es base64!').getInvoiceFile('a1'),
+        throwsA(isA<ApiException>()),
+      );
+    });
+
     test('InvoiceFilter.apiValue coincide con el contrato', () {
       expect(InvoiceFilter.values.map((f) => f.apiValue), [
         'TODAS',
